@@ -82,6 +82,7 @@ if __name__ == "__main__":
         )
 
     rf_df = pd.DataFrame(results)
+    rf_df["rf_rate"] = rf_df["rf_rate"] / 100.0
 
     op = op.merge(rf_df, on=["date", "dte"], how="left")
     assert (
