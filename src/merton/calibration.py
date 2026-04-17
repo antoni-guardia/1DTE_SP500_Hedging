@@ -130,7 +130,11 @@ def jd_rmse(params, groups, market_iv, weights, N=MERTON_N_SUM):
     if not valid.any():
         return np.inf
 
-    return iv_rmse(merton_ivs[valid], market_iv[valid], weights[valid])
+    w_valid = weights[valid]
+    w_valid = (
+        w_valid / w_valid.sum()
+    )  # renormalize: prevents optimizer being rewarded for non-invertible options
+    return iv_rmse(merton_ivs[valid], market_iv[valid], w_valid)
 
 
 def jd_calibration(df):
@@ -191,8 +195,11 @@ def jd_calibration(df):
                 tol=MERTON_OPTI_TOL,
                 seed=N_SEED,
             )
-            rmse = res_global.fun
-            x0 = res_global.x
+            if (
+                x0 is None or res_global.fun < rmse
+            ):  # always set on day 0; keep best thereafter
+                rmse = res_global.fun
+                x0 = res_global.x
 
         sigma_jd, lambda_j, mu_j, delta_j = x0
         results.append(

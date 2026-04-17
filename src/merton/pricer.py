@@ -175,10 +175,7 @@ def jd_price_and_delta(
     delta : float or np.ndarray
     """
     if T <= 0:
-        return (
-            bs_price(S, K, 0.0, r, sigma, option_type),
-            bs_delta(S, K, 0.0, r, sigma, option_type),
-        )
+        return bs_price_and_delta(S, K, 0.0, r, sigma, option_type)
 
     r_n, sigma_n, w_n = _jd_sum_params(T, r, sigma, lambda_j, mu_j, delta_j, N)
 

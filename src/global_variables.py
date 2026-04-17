@@ -36,10 +36,6 @@ POOR_FIT_THRESHOLD = 2.0
 # Merton pricing
 MERTON_N_SUM = 20  # sum terms of merton pricing
 
-# Merton IV callibration
-MERTON_MAX_ITER = None
-MERTON_SIGMA_INIT = None
-
 # Merton parameter callibration
 MERTON_BOUNDS = [
     (0.01, 1.0),  # sigma: diffusion vol
