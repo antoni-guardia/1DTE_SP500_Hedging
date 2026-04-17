@@ -1,10 +1,8 @@
-from collections import namedtuple
-
 import numpy as np
 from scipy.optimize import differential_evolution, minimize
-
 from src.black_scholes.pricer import bs_price
 from src.merton.pricer import _jd_sum_params
+from src.utils.surface_groups import precompute_surface_groups
 from src.utils.calibration_utils import iv_rmse, store_calibration_result, vega_weights
 from src.utils.implied_volatility_inverter import iv_from_price
 from src.utils.market_data import load_dates, load_surface
@@ -17,79 +15,17 @@ from src.global_variables import (
     MERTON_OPTI_TOL,
 )
 
-# Precomputed slice of the option surface sharing the same (T, r, option_type).
-# S_g / K_g are shaped (M_g, 1) for broadcasting against (1, N+1) sum-term arrays.
-# S_flat / K_flat are the same data as 1D arrays for the scalar IV inversion loop.
-# idx maps each group position back to the full surface array.
-_SurfaceGroup = namedtuple(
-    "_SurfaceGroup",
-    ["t_val", "r_val", "opt_type", "S_g", "K_g", "S_flat", "K_flat", "idx"],
-)
-
-
-def _precompute_surface_groups(S, K, T, r, option_types):
-    """
-    Partition the option surface into groups sharing the same (T, r, option_type).
-
-    Must be called once per calibration day, before passing the surface to the
-    optimizer.  The result is constant for the entire optimisation and eliminates
-    all mask and array-slicing work from the hot objective loop.
-
-    Parameters
-    ----------
-    S, K, T, r : np.ndarray, shape (M,)
-    option_types : np.ndarray of str, shape (M,)
-
-    Returns
-    -------
-    list of _SurfaceGroup
-    """
-    groups = []
-    for t_val in np.unique(T):
-        t_mask = T == t_val
-        for r_val in np.unique(r[t_mask]):
-            tr_mask = t_mask & (r == r_val)
-            for opt_type in ("call", "put"):
-                mask = tr_mask & (option_types == opt_type)
-                if not mask.any():
-                    continue
-                idx = np.where(mask)[0]
-                S_flat = S[idx]
-                K_flat = K[idx]
-                groups.append(
-                    _SurfaceGroup(
-                        t_val=t_val,
-                        r_val=r_val,
-                        opt_type=opt_type,
-                        S_g=S_flat[:, None],  # (M_g, 1) for pricing broadcast
-                        K_g=K_flat[:, None],  # (M_g, 1) for pricing broadcast
-                        S_flat=S_flat,  # (M_g,) for IV inversion
-                        K_flat=K_flat,  # (M_g,) for IV inversion
-                        idx=idx,
-                    )
-                )
-    return groups
-
 
 def jd_rmse(params, groups, market_iv, weights, N=MERTON_N_SUM):
     """
     Objective function for Merton jump-diffusion calibration.
 
-    Computes the vega-weighted RMSE between Merton model implied volatilities
-    and market implied volatilities. Designed to be passed directly to scipy
-    optimisers (differential_evolution, minimize) as the objective.
-
-    ``groups`` must be precomputed once per day via ``_precompute_surface_groups``
-    before calling the optimiser.  This moves all mask, array-slicing, and
-    redundant per-option data lookups outside the hot loop so each call only
-    performs ``_jd_sum_params`` and ``bs_price`` matrix operations.
-
     Parameters
     ----------
     params : array-like, shape (4,)
         Merton parameters ``(sigma, lambda_j, mu_j, delta_j)``.
-    groups : list of _SurfaceGroup
-        Precomputed surface partition (see ``_precompute_surface_groups``).
+    groups : list
+        Precomputed surface partition (see ``precompute_surface_groups``).
     market_iv : np.ndarray, shape (M,)
         Market-observed implied volatilities.
     weights : np.ndarray, shape (M,)
@@ -109,7 +45,7 @@ def jd_rmse(params, groups, market_iv, weights, N=MERTON_N_SUM):
         r_n, sigma_n, w_n = _jd_sum_params(
             g.t_val, g.r_val, sigma, lambda_j, mu_j, delta_j, N
         )
-        # (M_g, 1) × (1, N+1) → (M_g, N+1) → weighted sum → (M_g,)
+
         merton_prices_g = (
             bs_price(g.S_g, g.K_g, g.t_val, r_n[None, :], sigma_n[None, :], g.opt_type)
             @ w_n
@@ -131,9 +67,9 @@ def jd_rmse(params, groups, market_iv, weights, N=MERTON_N_SUM):
         return np.inf
 
     w_valid = weights[valid]
-    w_valid = (
-        w_valid / w_valid.sum()
-    )  # renormalize: prevents optimizer being rewarded for non-invertible options
+    # renormalize
+    w_valid = w_valid / w_valid.sum()
+
     return iv_rmse(merton_ivs[valid], market_iv[valid], w_valid)
 
 
@@ -141,16 +77,11 @@ def jd_calibration(df):
     """
     Calibrates the Merton jump-diffusion model day-by-day across a dataset.
 
-    Strategy:
-      - Day 0 (or after a poor local fit): global search via differential_evolution.
-      - Subsequent days: warm-started local search via L-BFGS-B; falls back to
-        differential_evolution if the local RMSE exceeds ``POOR_FIT_THRESHOLD``.
-
     Parameters
     ----------
     df : pd.DataFrame
         Calibration surface data. Must contain columns ``date``, ``S``, ``K``,
-        ``T``, ``sigma`` (market IV), ``vega``, ``option_type``, ``r``.
+        ``T``, ``sigma``, ``vega``, ``option_type``, ``r``.
 
     Returns
     -------
@@ -160,20 +91,19 @@ def jd_calibration(df):
     """
     dates = load_dates(df)
     results = []
-    x0 = None  # warm-start point; None on the first day
+    x0 = None  # start point; None on the first day
 
     for date in dates:
         S, K, T, sigma_mkt, vega, option_types, _, r = load_surface(date, df)
         weights = vega_weights(vega)
 
-        # Precompute surface partition once — reused across all optimizer calls
-        groups = _precompute_surface_groups(S, K, T, r, option_types)
+        groups = precompute_surface_groups(S, K, T, r, option_types)
         args = (groups, sigma_mkt, weights)
 
         rmse = np.inf
 
         if x0 is not None:
-            # Warm start from previous day — fast local convergence
+            # Start from previous day
             res_local = minimize(
                 jd_rmse,
                 x0,
@@ -195,9 +125,8 @@ def jd_calibration(df):
                 tol=MERTON_OPTI_TOL,
                 seed=N_SEED,
             )
-            if (
-                x0 is None or res_global.fun < rmse
-            ):  # always set on day 0; keep best thereafter
+            # if better solution or day 0 -> DE
+            if x0 is None or res_global.fun < rmse:
                 rmse = res_global.fun
                 x0 = res_global.x
 

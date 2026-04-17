@@ -72,12 +72,11 @@ def iv_from_price(
         vega_bs = bs_vega(S, K, T, r, sigma)
 
         if vega_bs < CAL_MIN_VEGA:
-            # Vega too small for Newton — go straight to bisection
+            # Vega too small for Newton
             return _bisection_iv(price, S, K, T, r, option_type, tol)
 
         step = (price_bs - price) / vega_bs
 
-        # Damping: if step is larger than previous, halve it
         # Prevents oscillation around the solution
         if abs(step) > abs(prev_step):
             step *= 0.5
@@ -89,7 +88,7 @@ def iv_from_price(
         if abs(step) < tol:
             return sigma
 
-    # Newton exhausted iterations — bisection is the definitive fallback
+    # Newton exhausted iterations
     return _bisection_iv(price, S, K, T, r, option_type, tol)
 
 

@@ -127,8 +127,6 @@ def bs_vega(S, K, T, r, sigma):
     """
     Computes Black-Scholes vega for a EU option.
 
-    Vega is identical for calls and puts: S * phi(d1) * sqrt(T).
-
     Parameters
     ----------
     S : float or np.ndarray
@@ -145,7 +143,7 @@ def bs_vega(S, K, T, r, sigma):
     Returns
     -------
     float or np.ndarray
-        Vega (derivative of price w.r.t. sigma)
+        Vega
     """
     if T <= 0:
         return np.zeros_like(np.asarray(S, dtype=float))
