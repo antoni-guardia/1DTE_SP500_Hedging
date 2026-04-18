@@ -2,7 +2,7 @@ import numpy as np
 from scipy.stats import norm
 
 
-def _bs_d1_d2(S, K, T, r, sigma, q):
+def _bs_d1_d2(S, K, T, r, sigma, q=0):
     """
     Computes Black-Scholes d1 and d2 for a EU option (Garman-Kohlhagen).
 
@@ -32,7 +32,7 @@ def _bs_d1_d2(S, K, T, r, sigma, q):
     return d1, d2
 
 
-def bs_price(S, K, T, r, sigma, option_type, q):
+def bs_price(S, K, T, r, sigma, option_type, q=0):
     """
     Computes Black-Scholes price for a EU option (Garman-Kohlhagen).
 
@@ -81,7 +81,7 @@ def bs_price(S, K, T, r, sigma, option_type, q):
     return price
 
 
-def bs_delta(S, K, T, r, sigma, option_type, q):
+def bs_delta(S, K, T, r, sigma, option_type, q=0):
     """
     Computes Black-Scholes delta for a EU option (Garman-Kohlhagen).
 
@@ -129,7 +129,7 @@ def bs_delta(S, K, T, r, sigma, option_type, q):
     return delta
 
 
-def bs_vega(S, K, T, r, sigma, q):
+def bs_vega(S, K, T, r, sigma, q=0):
     """
     Computes Black-Scholes vega for a EU option (Garman-Kohlhagen).
 
@@ -160,7 +160,7 @@ def bs_vega(S, K, T, r, sigma, q):
     return S * np.exp(-q * T) * norm.pdf(d1) * np.sqrt(T)
 
 
-def bs_price_and_delta(S, K, T, r, sigma, option_type, q):
+def bs_price_and_delta(S, K, T, r, sigma, option_type, q=0):
     """
     Jointly computes Black-Scholes price and delta for a EU option (Garman-Kohlhagen).
 

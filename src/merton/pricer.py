@@ -46,7 +46,7 @@ def _jd_sum_params(T, r, sigma, lambda_j, mu_j, delta_j, N=MERTON_N_SUM):
 
 
 def jd_pricer(
-    S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, q, N=MERTON_N_SUM
+    S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, q=0, N=MERTON_N_SUM
 ):
     """
     Computes Merton jump-diffusion price for a European option.
@@ -99,7 +99,7 @@ def jd_pricer(
 
 
 def jd_delta(
-    S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, q, N=MERTON_N_SUM
+    S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, q=0, N=MERTON_N_SUM
 ):
     """
     Computes Merton jump-diffusion delta for a European option.
@@ -151,7 +151,7 @@ def jd_delta(
 
 
 def jd_price_and_delta(
-    S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, q, N=MERTON_N_SUM
+    S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, q=0, N=MERTON_N_SUM
 ):
     """
     Jointly computes Merton jump-diffusion price and delta for a European option.

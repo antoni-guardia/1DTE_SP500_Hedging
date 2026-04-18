@@ -1,7 +1,7 @@
 import numpy as np
 
 
-def sv_interval(kappa, theta, sigma, v0, rho, r, q, T, L=12.0):
+def sv_interval(kappa, theta, sigma, v0, rho, r, T, L=12.0, q=0):
     """
     COS truncation interval [a, b] for the Heston model:
       c_4 = 0,  half-width = L * sqrt(c_2),  centred at c_1.

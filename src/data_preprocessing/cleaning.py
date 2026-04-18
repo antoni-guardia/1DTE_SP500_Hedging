@@ -65,8 +65,7 @@ def compute_synthetic_forward(group):
     if abs(F_synth - f_om) / f_om > 0.10:
         return _nan
 
-    # ----- q via OLS regression over all common strikes -----
-    # C - P = -e^{-rT} * K + S0 * e^{-qT}
+    # ----- q from forward -----
     q = np.nan
     if len(common_strikes) >= 3:
         c_mid = calls.set_index("K")["mid_price"].reindex(common_strikes).values
@@ -141,20 +140,22 @@ def compute_forwards(op):
         .reset_index()
     )
 
+    # ---- drop failed forward groups ----
     n_failed = fwd_map["F_synth"].isna().sum()
     if n_failed > 0:
         print(
             f"  WARNING: {n_failed:,} (date, exdate) groups dropped — synthetic forward failed"
         )
+
     fwd_map = fwd_map[fwd_map["F_synth"].notna()]
 
     n_q_nan = fwd_map["q"].isna().sum()
     if n_q_nan > 0:
-        print(
-            f"  WARNING: {n_q_nan:,} (date, exdate) groups have NaN q "
-            f"(< 3 common strikes for regression)"
-        )
+        print(f"  WARNING: {n_q_nan:,} groups with NaN q (dropping entire groups)")
 
+    fwd_map = fwd_map[fwd_map["q"].notna()]
+
+    # ---- merge cleaned map ----
     op = op.merge(fwd_map, on=["date", "exdate"], how="inner")
 
     has_om = op["F"].notna() & (op["F"] > 0)
@@ -166,15 +167,43 @@ def compute_forwards(op):
     big_dev = op[op["fwd_deviation"] > 0.02]
     if len(big_dev) > 0:
         print(f"  WARNING: {len(big_dev):,} records with |F_synth - F_OM| / F_OM > 2%")
-        for dte_val, cnt in big_dev.groupby("dte").size().sort_index().head(20).items():
-            print(f"    DTE = {dte_val:>4d}: {cnt:>6,} records")
 
     print(
         f"  After forward computation:   {len(op):>10,}  (dropped {n_before - len(op):,})"
     )
 
-    # Log-moneyness k = log(K/F) — always relative to synthetic forward
     op["k"] = np.log(op["K"] / op["F_synth"])
+
+    return op
+
+
+def filter_q(op):
+    n_before = len(op)
+
+    q_low, q_high = -0.02, 0.15
+
+    # Identify bad q
+    bad_q = op["q"].notna() & ((op["q"] < q_low) | (op["q"] > q_high))
+    n_bad = bad_q.sum()
+
+    if n_bad > 0:
+        print(
+            f"  WARNING: {n_bad:,} records with q outside "
+            f"[{q_low:.2%}, {q_high:.2%}]"
+        )
+
+        # Helpful breakdown (very useful in practice)
+        by_dte = op.loc[bad_q].groupby("dte").size().sort_index()
+        print("    Distribution by DTE (first 10):")
+        for dte, cnt in by_dte.head(10).items():
+            print(f"      DTE = {dte:>4d}: {cnt:>6,}")
+
+    # Drop them
+    op = op[~bad_q].copy()
+
+    print(
+        f"  After q filter:              {len(op):>10,}  (dropped {n_before - len(op):,})"
+    )
 
     return op
 
@@ -319,6 +348,7 @@ if __name__ == "__main__":
     op, n_raw = load_data("data/merged/spx_options.parquet")
     op = apply_basic_filters(op)
     op = compute_forwards(op)
+    # op = filter_q(op)
     op = filter_otm(op)
     op = filter_intrinsic(op)
     op = filter_wings(op)
