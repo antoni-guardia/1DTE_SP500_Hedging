@@ -37,6 +37,7 @@ def _jd_sum_params(T, r, sigma, lambda_j, mu_j, delta_j, N=MERTON_N_SUM):
     n = np.arange(N + 1, dtype=float)
     lambda_tilde = lambda_j * (1.0 + mu_j)
 
+    # q does not enter r_n: it is absorbed into the Garman-Kohlhagen BS call
     r_n = r - lambda_j * mu_j + (n * np.log1p(mu_j)) / T
     sigma_n = np.sqrt(sigma**2 + (n * delta_j**2) / T)
     w_n = poisson.pmf(n, lambda_tilde * T)
@@ -44,7 +45,9 @@ def _jd_sum_params(T, r, sigma, lambda_j, mu_j, delta_j, N=MERTON_N_SUM):
     return r_n, sigma_n, w_n
 
 
-def jd_pricer(S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, N=MERTON_N_SUM):
+def jd_pricer(
+    S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, q, N=MERTON_N_SUM
+):
     """
     Computes Merton jump-diffusion price for a European option.
 
@@ -68,6 +71,8 @@ def jd_pricer(S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, N=MERTON_
         Mean relative jump size
     delta_j : float
         Jump volatility
+    q : float, optional
+        Continuous dividend yield. Default 0.
     N : int
         Truncation order for the Poisson sum (default 20)
 
@@ -77,7 +82,7 @@ def jd_pricer(S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, N=MERTON_
         Option price(s), same shape as S
     """
     if T <= 0:
-        return bs_price(S, K, 0.0, r, sigma, option_type)
+        return bs_price(S, K, 0.0, r, sigma, option_type, q)
 
     r_n, sigma_n, w_n = _jd_sum_params(T, r, sigma, lambda_j, mu_j, delta_j, N)
 
@@ -85,13 +90,17 @@ def jd_pricer(S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, N=MERTON_
     S_arr = np.atleast_1d(np.asarray(S, dtype=float))
 
     # S_arr[:, None]: (M, 1)  ×  r_n/sigma_n[None, :]: (1, N+1)  →  (M, N+1)
-    prices = bs_price(S_arr[:, None], K, T, r_n[None, :], sigma_n[None, :], option_type)
+    prices = bs_price(
+        S_arr[:, None], K, T, r_n[None, :], sigma_n[None, :], option_type, q
+    )
     result = prices @ w_n
 
     return float(result[0]) if scalar else result
 
 
-def jd_delta(S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, N=MERTON_N_SUM):
+def jd_delta(
+    S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, q, N=MERTON_N_SUM
+):
     """
     Computes Merton jump-diffusion delta for a European option.
 
@@ -115,6 +124,8 @@ def jd_delta(S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, N=MERTON_N
         Mean relative jump size
     delta_j : float
         Jump volatility
+    q : float, optional
+        Continuous dividend yield. Default 0.
     N : int
         Truncation order for the Poisson sum (default 20)
 
@@ -124,21 +135,23 @@ def jd_delta(S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, N=MERTON_N
         Option delta(s), same shape as S
     """
     if T <= 0:
-        return bs_delta(S, K, 0.0, r, sigma, option_type)
+        return bs_delta(S, K, 0.0, r, sigma, option_type, q)
 
     r_n, sigma_n, w_n = _jd_sum_params(T, r, sigma, lambda_j, mu_j, delta_j, N)
 
     scalar = np.ndim(S) == 0
     S_arr = np.atleast_1d(np.asarray(S, dtype=float))
 
-    deltas = bs_delta(S_arr[:, None], K, T, r_n[None, :], sigma_n[None, :], option_type)
+    deltas = bs_delta(
+        S_arr[:, None], K, T, r_n[None, :], sigma_n[None, :], option_type, q
+    )
     result = deltas @ w_n
 
     return float(result[0]) if scalar else result
 
 
 def jd_price_and_delta(
-    S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, N=MERTON_N_SUM
+    S, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, q, N=MERTON_N_SUM
 ):
     """
     Jointly computes Merton jump-diffusion price and delta for a European option.
@@ -166,6 +179,8 @@ def jd_price_and_delta(
         Mean relative jump size
     delta_j : float
         Jump volatility
+    q : float, optional
+        Continuous dividend yield. Default 0.
     N : int
         Truncation order for the Poisson sum (default 20)
 
@@ -175,7 +190,7 @@ def jd_price_and_delta(
     delta : float or np.ndarray
     """
     if T <= 0:
-        return bs_price_and_delta(S, K, 0.0, r, sigma, option_type)
+        return bs_price_and_delta(S, K, 0.0, r, sigma, option_type, q)
 
     r_n, sigma_n, w_n = _jd_sum_params(T, r, sigma, lambda_j, mu_j, delta_j, N)
 
@@ -186,7 +201,9 @@ def jd_price_and_delta(
     r_n2d = r_n[None, :]  # (1, N+1)
     sigma_n2d = sigma_n[None, :]  # (1, N+1)
 
-    bs_prices, bs_deltas = bs_price_and_delta(S2d, K, T, r_n2d, sigma_n2d, option_type)
+    bs_prices, bs_deltas = bs_price_and_delta(
+        S2d, K, T, r_n2d, sigma_n2d, option_type, q
+    )
     price = bs_prices @ w_n
     delta = bs_deltas @ w_n
 

@@ -1,57 +1,58 @@
 import numpy as np
 
 
-def sv_phi_2(u, F, v0, T, kappa, theta, sigma, rho):
+def sv_cf(u, F, K, T, v0, kappa, theta, sigma, rho):
     """
-    Heston characteristic function phi_2.
+    Heston characteristic function for log(S_T / K) under the forward measure.
 
     Parameters
     ----------
     u : complex or np.ndarray
         Fourier variable
     F : float
-        Forward price of the underlying
+        Forward price F = S * exp(r * T)
+    K : float
+        Strike price
+    T : float
+        Time to maturity (years)
     v0 : float
         Initial variance
-    T : float
-        Time to maturity
     kappa : float
         Mean reversion speed
     theta : float
-        Long-term variance level
+        Long-term variance
     sigma : float
-        Volatility of variance
+        Volatility of variance (vol-of-vol)
     rho : float
         Correlation between asset and variance Brownian motions
 
     Returns
     -------
     complex or np.ndarray
-        Characteristic function phi_2
+        CF of log(S_T / K) evaluated at u, using the Little Heston Trap
+        formulation (Albrecher et al. 2007) to avoid branch cut discontinuities.
 
     Notes
     -----
-    Formula computed using the "Little Heston Trap" formulation in Heston 2010 [Zelaide Systems].
+    The centering is log(S_T / K), not log(S_T). The strike K enters via the
+    e^{-iu * log(K)} term. This is the form required by the COS pricer
+    (Fang & Oosterlee 2008).
     """
-
-    alpha = kappa / sigma
-    psi = kappa * theta / sigma**2
-    tau = sigma * T
-    v_bar = v0 / sigma
+    if T <= 0 or sigma <= 0:
+        return np.exp(1j * u * np.log(F / K))
 
     iu = 1j * u
-    d = np.lib.scimath.sqrt((alpha - rho * iu) ** 2 + (u**2 + iu))
-    gamma = (alpha - rho * iu - d) / (alpha - rho * iu + d)
-    exp_minus_dtau = np.exp(-d * tau)
+    sig2 = sigma * sigma
+    b = kappa - rho * sigma * iu
+    d = np.sqrt(b * b + sig2 * (u * u + iu))
+    b_minus_d = b - d
+    g = b_minus_d / (b + d)
 
-    return np.exp(
-        iu * np.log(F)
-        + psi
-        * (
-            (alpha - rho * iu - d) * tau
-            - 2.0 * np.log((1.0 - gamma * exp_minus_dtau) / (1.0 - gamma))
-        )
-        + (alpha - rho * iu - d)
-        * ((1.0 - exp_minus_dtau) / (1.0 - gamma * exp_minus_dtau))
-        * v_bar
-    )
+    exp_dt = np.exp(-d * T)
+    log_term = np.log(1.0 - g * exp_dt) - np.log(1.0 - g)
+
+    A = iu * np.log(F / K)
+    B = (kappa * theta / sig2) * (b_minus_d * T - 2.0 * log_term)
+    C = (b_minus_d / sig2) * ((1.0 - exp_dt) / (1.0 - g * exp_dt)) * v0
+
+    return np.exp(A + B + C)

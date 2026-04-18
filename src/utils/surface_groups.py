@@ -3,11 +3,11 @@ import numpy as np
 
 _SurfaceGroup = namedtuple(
     "SurfaceGroup",
-    ["t_val", "r_val", "opt_type", "S_g", "K_g", "S_flat", "K_flat", "idx"],
+    ["t_val", "r_val", "q_val", "opt_type", "S_g", "K_g", "S_flat", "K_flat", "idx"],
 )
 
 
-def precompute_surface_groups(S, K, T, r, option_types):
+def precompute_surface_groups(S, K, T, r, q, option_types):
     """
     Partition the option surface into groups sharing the same (T, r, option_type).
 
@@ -17,7 +17,7 @@ def precompute_surface_groups(S, K, T, r, option_types):
 
     Parameters
     ----------
-    S, K, T, r : np.ndarray, shape (M,)
+    S, K, T, r, q : np.ndarray, shape (M,)
     option_types : np.ndarray of str, shape (M,)
 
     Returns
@@ -29,6 +29,8 @@ def precompute_surface_groups(S, K, T, r, option_types):
         t_mask = T == t_val
         for r_val in np.unique(r[t_mask]):
             tr_mask = t_mask & (r == r_val)
+            # q is constant within a (date, exdate) group, hence within (T, r)
+            q_val = float(q[tr_mask][0])
             for opt_type in ("call", "put"):
                 mask = tr_mask & (option_types == opt_type)
                 if not mask.any():
@@ -40,6 +42,7 @@ def precompute_surface_groups(S, K, T, r, option_types):
                     _SurfaceGroup(
                         t_val=t_val,
                         r_val=r_val,
+                        q_val=q_val,
                         opt_type=opt_type,
                         S_g=S_flat[:, None],  # (M_g, 1) for pricing broadcast
                         K_g=K_flat[:, None],  # (M_g, 1) for pricing broadcast

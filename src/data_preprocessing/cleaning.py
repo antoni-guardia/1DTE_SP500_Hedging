@@ -11,48 +11,71 @@ def bs_vega_vec(F, K, T, sigma, r):
 
 
 def compute_synthetic_forward(group):
+    """
+    Compute synthetic forward F_synth and implied dividend yield q for a
+    (date, exdate) group via put-call parity.
+
+    F_synth : ATM put-call parity at K_star.
+    q       : Implied continuously compounded dividend yield
+
+    Returns pd.Series({"F_synth": ..., "q": ...}), with NaN on failure.
+    """
+    _nan = pd.Series({"F_synth": np.nan, "q": np.nan})
+
     if group.empty:
-        return np.nan
+        return _nan
 
     f_om = group["F"].iloc[0]
     if np.isnan(f_om):
-        return np.nan
+        return _nan
 
     T = group["T"].iloc[0]
     r = group["r"].iloc[0]
-    if np.isnan(T) or T <= 0 or np.isnan(r):
-        return np.nan
+    S0 = group["S"].iloc[0]
+    if np.isnan(T) or T <= 0 or np.isnan(r) or np.isnan(S0) or S0 <= 0:
+        return _nan
 
     calls = group[group["option_type"] == "call"]
     puts = group[group["option_type"] == "put"]
 
     if calls.empty or puts.empty:
-        return np.nan
+        return _nan
 
     common_strikes = np.intersect1d(calls["K"].values, puts["K"].values)
     if len(common_strikes) == 0:
-        return np.nan
+        return _nan
 
+    # ----- F_synth via ATM put-call parity -----
     K_star = common_strikes[np.argmin(np.abs(common_strikes - f_om))]
 
     C_star = calls.loc[calls["K"] == K_star, "mid_price"].values
     P_star = puts.loc[puts["K"] == K_star, "mid_price"].values
 
     if len(C_star) == 0 or len(P_star) == 0:
-        return np.nan
+        return _nan
 
     C_star, P_star = C_star[0], P_star[0]
     if C_star <= 0 or P_star <= 0:
-        return np.nan
+        return _nan
 
     F_synth = K_star + (C_star - P_star) * np.exp(r * T)
 
     if F_synth <= 0:
-        return np.nan
+        return _nan
     if abs(F_synth - f_om) / f_om > 0.10:
-        return np.nan
+        return _nan
 
-    return F_synth
+    # ----- q via OLS regression over all common strikes -----
+    # C - P = -e^{-rT} * K + S0 * e^{-qT}
+    q = np.nan
+    if len(common_strikes) >= 3:
+        c_mid = calls.set_index("K")["mid_price"].reindex(common_strikes).values
+        p_mid = puts.set_index("K")["mid_price"].reindex(common_strikes).values
+        valid = ~(np.isnan(c_mid) | np.isnan(p_mid))
+        if valid.sum() >= 3:
+            q = r - np.log(F_synth / S0) / T
+
+    return pd.Series({"F_synth": F_synth, "q": q})
 
 
 def load_data(path="data/merged/spx_options.parquet"):
@@ -115,7 +138,6 @@ def compute_forwards(op):
     fwd_map = (
         op.groupby(["date", "exdate"])
         .apply(compute_synthetic_forward, include_groups=False)
-        .rename("F_synth")
         .reset_index()
     )
 
@@ -125,6 +147,13 @@ def compute_forwards(op):
             f"  WARNING: {n_failed:,} (date, exdate) groups dropped — synthetic forward failed"
         )
     fwd_map = fwd_map[fwd_map["F_synth"].notna()]
+
+    n_q_nan = fwd_map["q"].isna().sum()
+    if n_q_nan > 0:
+        print(
+            f"  WARNING: {n_q_nan:,} (date, exdate) groups have NaN q "
+            f"(< 3 common strikes for regression)"
+        )
 
     op = op.merge(fwd_map, on=["date", "exdate"], how="inner")
 
@@ -274,6 +303,15 @@ def print_diagnostics(op, calibration, hedge, n_raw):
         print(f"    95th pctl:    {dev.quantile(0.95):.4%}")
         print(f"    Max:          {dev.max():.4%}")
 
+    q_vals = op["q"].dropna()
+    print(f"\n  Implied dividend yield q ({len(q_vals):,} records with valid q):")
+    if len(q_vals) > 0:
+        print(f"    Mean:         {q_vals.mean():.4%}")
+        print(f"    Median:       {q_vals.median():.4%}")
+        print(
+            f"    5th–95th:     [{q_vals.quantile(0.05):.4%}, {q_vals.quantile(0.95):.4%}]"
+        )
+
 
 # %%
 if __name__ == "__main__":
@@ -298,6 +336,7 @@ if __name__ == "__main__":
         "S",  # spot
         "F_synth",  # synthetic forward
         "r",  # risk-free rate
+        "q",  # implied dividend yield
         "T",  # time to expiry (years)
         "dte",  # days to expiry
         "sigma",  # implied volatility
