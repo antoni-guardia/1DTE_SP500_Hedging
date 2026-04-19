@@ -45,3 +45,10 @@ MERTON_BOUNDS = [
 ]
 MERTON_OPTI_MAX_ITER = 1000
 MERTON_OPTI_TOL = 1e-6
+
+# ---------------------------------------------
+# HESTON MODEL
+# ---------------------------------------------
+
+# Heston pricing
+HESTON_N_SUM = 120
