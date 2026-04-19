@@ -1,27 +1,3 @@
-"""
-Unit tests for ``src.black_scholes.pricer``.
-
-Covers: ``_bs_d1_d2``, ``bs_price``, ``bs_delta``, ``bs_vega``, ``bs_price_and_delta``.
-
-Test strategy (ordered by decreasing theoretical strength):
-    1.  Reference values (Hull 7e, Example 15.6) — sanity anchor.
-    2.  Closed-form invariants — put-call parity, d1 − d2 = σ√T.
-    3.  No-arbitrage bounds — max(Se^{-qT} − Ke^{-rT}, 0) ≤ C ≤ Se^{-qT}.
-    4.  Limit behavior — T↓0, deep ITM/OTM, σ→0.
-    5.  Greek consistency via central finite differences of ``bs_price``
-        (Δ = ∂price/∂S, vega = ∂price/∂σ).
-    6.  Put-call delta parity:  Δ_C − Δ_P = e^{-qT}.
-    7.  Put-call vega equality.
-    8.  Vectorization: array results equal scalar results element-wise.
-    9.  Joint ``bs_price_and_delta`` bit-matches separate ``bs_price`` /
-        ``bs_delta`` calls.
-
-Pytest invocation:
-    pytest -v tests/test_black_scholes.py
-"""
-
-from __future__ import annotations
-
 import numpy as np
 import pytest
 from scipy.stats import norm

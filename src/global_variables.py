@@ -52,3 +52,4 @@ MERTON_OPTI_TOL = 1e-6
 
 # Heston pricing
 HESTON_N_SUM = 120
+HESTON_L = 12

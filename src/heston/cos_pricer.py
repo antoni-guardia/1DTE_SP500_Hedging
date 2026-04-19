@@ -1,6 +1,6 @@
 import numpy as np
 from src.heston.characterisitc_function import sv_cf
-from src.global_variables import HESTON_N_SUM
+from src.global_variables import HESTON_N_SUM, HESTON_L
 
 
 def _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=12.0, q=0):
@@ -255,7 +255,7 @@ def sv_pricer(
     float
         European option price under the Heston model.
     """
-    a, b = _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=12.0, q=q)
+    a, b = _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=HESTON_L, q=q)
     a += np.log(S / K)
     b += np.log(S / K)
 
@@ -269,3 +269,48 @@ def sv_pricer(
     F_array[0] *= 0.5
 
     return np.exp(-r * T) * (2 / (b - a)) * (F_array @ U_array)
+
+
+def sv_delta(F, S, K, r, q, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):
+    a, b = _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=HESTON_L, q=q)
+    a += np.log(S / K)
+    b += np.log(S / K)
+
+    U_array = np.array([_U_k(k, a, b, K, "call") for k in range(N + 1)], dtype=float)
+    F_array = np.array(
+        [_F_k(k, a, b, F, K, T, v0, kappa, theta, sigma, rho) for k in range(N + 1)],
+        dtype=float,
+    )
+    F_array[0] *= 0.5
+
+    return (np.exp(-r * T) / S) * (2 / (b - a)) * (F_array @ U_array)
+
+
+def sv_price_and_delta(
+    F, S, K, r, q, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_SUM
+):
+    a, b = _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=HESTON_L, q=q)
+    a += np.log(S / K)
+    b += np.log(S / K)
+
+    U_call_array = np.array(
+        [_U_k(k, a, b, K, "call") for k in range(N + 1)], dtype=float
+    )
+
+    U_array = np.array(
+        [
+            _U_k(k, a, b, K, "put") if option_type[k] == "put" else U_call_array[k]
+            for k in range(N + 1)
+        ],
+        dtype=float,
+    )
+
+    F_array = np.array(
+        [_F_k(k, a, b, F, K, T, v0, kappa, theta, sigma, rho) for k in range(N + 1)],
+        dtype=float,
+    )
+    F_array[0] *= 0.5
+
+    return np.exp(-r * T) * (2 / (b - a)) * (F_array @ U_array), (
+        np.exp(-r * T) / S
+    ) * (2 / (b - a)) * (F_array @ U_call_array)
