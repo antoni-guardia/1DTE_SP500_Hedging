@@ -20,9 +20,6 @@ TOL_PARITY = 1e-10  # put-call parity residual
 TOL_BOUNDS = 1e-12  # no-arb bound residual
 TOL_FD = 5e-5  # central-difference vs analytic Greek
 FD_H_S = 1e-4  # relative bump for ∂/∂S (1 bp of spot).
-# Do NOT enlarge: central-difference error
-# is O(h² · Speed), and Speed = ∂³C/∂S³
-# explodes for short-dated ATM options.
 FD_H_SIGMA = 1e-4  # bump for ∂/∂σ (absolute, 1 bp of vol)
 
 

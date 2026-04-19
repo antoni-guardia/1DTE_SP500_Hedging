@@ -273,44 +273,65 @@ def sv_pricer(
 
 def sv_delta(F, S, K, r, q, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):
     a, b = _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=HESTON_L, q=q)
-    a += np.log(S / K)
-    b += np.log(S / K)
+    x0 = np.log(S / K)
+    a += x0
+    b += x0
 
-    U_array = np.array([_U_k(k, a, b, K, "call") for k in range(N + 1)], dtype=float)
-    F_array = np.array(
-        [_F_k(k, a, b, F, K, T, v0, kappa, theta, sigma, rho) for k in range(N + 1)],
-        dtype=float,
+    k_arr = np.arange(N + 1)
+    u = (k_arr * np.pi) / (b - a)
+
+    U_array = np.array([_U_k(k, a, b, K, "call") for k in k_arr], dtype=float)
+    phi = np.array(
+        [sv_cf(ui, F, K, T, v0, kappa, theta, sigma, rho) for ui in u],
+        dtype=complex,
     )
-    F_array[0] *= 0.5
 
-    return (np.exp(-r * T) / S) * (2 / (b - a)) * (F_array @ U_array)
+    dphi_dS = (phi * (1j * u)) / S
+    exp_term = np.exp(-1j * u * a)
+
+    dF_array = np.real(dphi_dS * exp_term)
+
+    dF_array[0] *= 0.5
+
+    return np.exp(-r * T) * (2 / (b - a)) * (dF_array @ U_array)
 
 
 def sv_price_and_delta(
     F, S, K, r, q, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_SUM
 ):
     a, b = _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=HESTON_L, q=q)
-    a += np.log(S / K)
-    b += np.log(S / K)
+    x0 = np.log(S / K)
+    a += x0
+    b += x0
 
-    U_call_array = np.array(
-        [_U_k(k, a, b, K, "call") for k in range(N + 1)], dtype=float
-    )
+    k_arr = np.arange(N + 1)
+    u = (k_arr * np.pi) / (b - a)
 
-    U_array = np.array(
-        [
-            _U_k(k, a, b, K, "put") if option_type[k] == "put" else U_call_array[k]
-            for k in range(N + 1)
-        ],
-        dtype=float,
-    )
+    # --- payoff ---
+    U_array = np.array([_U_k(k, a, b, K, option_type) for k in k_arr], dtype=float)
 
+    # --- price (SAFE: reuse your working implementation) ---
     F_array = np.array(
-        [_F_k(k, a, b, F, K, T, v0, kappa, theta, sigma, rho) for k in range(N + 1)],
+        [_F_k(k, a, b, F, K, T, v0, kappa, theta, sigma, rho) for k in k_arr],
         dtype=float,
     )
-    F_array[0] *= 0.5
 
-    return np.exp(-r * T) * (2 / (b - a)) * (F_array @ U_array), (
-        np.exp(-r * T) / S
-    ) * (2 / (b - a)) * (F_array @ U_call_array)
+    # --- delta (manual differentiation) ---
+    phi = np.array(
+        [sv_cf(ui, F, K, T, v0, kappa, theta, sigma, rho) for ui in u],
+        dtype=complex,
+    )
+
+    dphi_dS = (phi * (1j * u)) / S
+    exp_term = np.exp(-1j * u * a)
+
+    dF_array = np.real(dphi_dS * exp_term)
+
+    # --- k=0 correction ---
+    F_array[0] *= 0.5
+    dF_array[0] *= 0.5
+
+    price = np.exp(-r * T) * (2 / (b - a)) * (F_array @ U_array)
+    delta = np.exp(-r * T) * (2 / (b - a)) * (dF_array @ U_array)
+
+    return price, delta
