@@ -145,7 +145,6 @@ def bs_vega(F, K, T, r, sigma):
             return np.zeros_like(np.asarray(F, dtype=float))
         d1, _ = _bs_d1_d2(F, K, T, sigma)
         return F * np.exp(-r * T) * norm.pdf(d1) * np.sqrt(T)
-    # Array path: avoid scalar guard ambiguity
     safe_T = np.maximum(T_arr, 1e-15)
     d1, _ = _bs_d1_d2(
         np.asarray(F, dtype=float),

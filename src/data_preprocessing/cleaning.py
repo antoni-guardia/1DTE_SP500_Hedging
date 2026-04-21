@@ -1,9 +1,8 @@
 # %%
 import pandas as pd
 import numpy as np
-from scipy.stats import norm
-from py_vollib_vectorized import vectorized_implied_volatility_black
-from src.utils.implied_volatility_inverter import iv_from_price_vec
+from src.black_scholes.implied_volatility_inverter import iv_from_price_vec
+from src.black_scholes.pricer import bs_vega
 
 # %%
 
@@ -28,12 +27,6 @@ def _log_day_drops(dates_before, dates_after, dte1_before, dte1_after):
         print(f"      - {d.date()}{mark}")
     for d in dropped_1dte_only:
         print(f"      - {d.date()}  [1DTE contracts lost, day survives]")
-
-
-def bs_vega_vec(F, K, T, sigma, r):
-    sqrt_T = np.sqrt(T)
-    d1 = (np.log(F / K) + 0.5 * sigma**2 * T) / (sigma * sqrt_T)
-    return F * np.exp(-r * T) * norm.pdf(d1) * sqrt_T
 
 
 def compute_synthetic_forward(group):
@@ -329,7 +322,7 @@ def compute_features(op):
     # BS vega
     valid = (op["T"] > 0) & (op["sigma"] > 0)
     op["vega"] = 0.0
-    op.loc[valid, "vega"] = bs_vega_vec(
+    op.loc[valid, "vega"] = bs_vega(
         op.loc[valid, "F"].values,
         op.loc[valid, "K"].values,
         op.loc[valid, "T"].values,

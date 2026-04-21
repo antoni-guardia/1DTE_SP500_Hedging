@@ -1,7 +1,7 @@
 import numpy as np
 from src.utils.abstract_callibration import BaseModelCalibrator
 from src.merton.pricer import jd_pricer_surface
-from src.utils.implied_volatility_inverter import iv_from_price
+from black_scholes.implied_volatility_inverter import iv_from_price
 from src.global_variables import (
     N_SEED,
     POOR_FIT_THRESHOLD,
