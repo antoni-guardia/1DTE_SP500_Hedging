@@ -335,8 +335,8 @@ def jd_pricer_surface(groups, sigma, lambda_j, mu_j, delta_j):
     results = np.full(total_size, np.nan)
 
     for g in groups:
-        F_g = g.S_g * np.exp((g.r_val - g.q_val) * g.t_val)
-        K_arr = np.asarray(g.K_g, dtype=float)
+        F_g = float(g.F_flat[0])
+        K_arr = g.K_flat
 
         if g.t_val <= 0:
             if g.option_type == "call":

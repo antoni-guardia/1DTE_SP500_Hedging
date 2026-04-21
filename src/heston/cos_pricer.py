@@ -3,7 +3,7 @@ from src.heston.characterisitc_function import sv_cf
 from src.global_variables import HESTON_N_SUM, HESTON_L
 
 
-def _sv_interval(kappa, theta, sigma, v0, rho, T, L=12.0):
+def _sv_interval(kappa, theta, sigma, v0, rho, T, L=HESTON_L):
     """
     COS truncation interval [a, b] for the Heston model in the forward measure.
 
@@ -237,7 +237,7 @@ def sv_forward_delta(F, K, r, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):
 
 
 def sv_price_and_forward_delta(
-    F, K, r, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_SUM
+    F, K, r, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_SUM, L=HESTON_L
 ):
     """
     Jointly computes Heston price and forward delta via the COS method.
@@ -258,13 +258,15 @@ def sv_price_and_forward_delta(
         "call" or "put".
     N : int, optional
         Number of COS terms.
+    L: float, optional
+        interval length parameter
 
     Returns
     -------
     price : float
     forward_delta : float
     """
-    a, b = _sv_interval(kappa, theta, sigma, v0, rho, T, L=HESTON_L)
+    a, b = _sv_interval(kappa, theta, sigma, v0, rho, T, L=L)
     x0 = np.log(F / K)
     a += x0
     b += x0
@@ -295,3 +297,7 @@ def sv_price_and_forward_delta(
     fwd_delta = np.exp(-r * T) * (2 / (b - a)) * (dF_array @ U_array)
 
     return price, fwd_delta
+
+
+def sv_pricer_surface():
+    pass

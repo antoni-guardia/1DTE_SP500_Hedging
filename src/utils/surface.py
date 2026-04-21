@@ -12,7 +12,7 @@ class Surface:
             self.day = day
 
         df = df[df["date"] == self.day]
-        self.S = df["S"].values
+        self.F = df["F"].values
         self.K = df["K"].values
         self.T = df["T"].values
         self.r = df["r"].values
@@ -22,14 +22,14 @@ class Surface:
         self.vega = df["vega"].values
 
         self.groups = precompute_surface_groups(
-            self.S, self.K, self.T, self.r, self.q, self.option_type
+            self.F, self.K, self.T, self.r, self.q, self.option_type
         )
         self.weights = vega_weights(self.vega)
 
     def to_dict(self):
         return {
             "day": self.day,
-            "S": self.S,
+            "F": self.F,
             "K": self.K,
             "T": self.T,
             "r": self.r,

@@ -56,3 +56,6 @@ HESTON_N_SUM = 120
 HESTON_L = 12
 
 # Heston Parameter Calibration
+HESTON_BOUNDS = None
+HESTON_OPTI_MAX_ITER = None
+HESTON_OPTI_TOL = None

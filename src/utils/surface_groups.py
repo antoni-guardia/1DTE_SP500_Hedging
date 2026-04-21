@@ -8,14 +8,12 @@ class SurfaceGroup:
     r_val: float
     q_val: float
     option_type: str
-    S_g: float
-    K_g: np.ndarray
-    S_flat: np.ndarray
+    F_flat: np.ndarray
     K_flat: np.ndarray
     idx: np.ndarray
 
 
-def precompute_surface_groups(S, K, T, r, q, option_types):
+def precompute_surface_groups(F, K, T, r, q, option_types):
     option_types = np.asarray(option_types, dtype=str)
     groups = []
 
@@ -38,7 +36,7 @@ def precompute_surface_groups(S, K, T, r, q, option_types):
 
                 idx = np.where(mask)[0]
 
-                S_flat = S[idx]
+                F_flat = F[idx]
                 K_flat = K[idx]
 
                 groups.append(
@@ -47,9 +45,7 @@ def precompute_surface_groups(S, K, T, r, q, option_types):
                         r_val=float(r_val),
                         q_val=q_val,
                         option_type=opt_type,
-                        S_g=float(S_flat[0]),
-                        K_g=K_flat,
-                        S_flat=S_flat,
+                        F_flat=F_flat,
                         K_flat=K_flat,
                         idx=idx,
                     )

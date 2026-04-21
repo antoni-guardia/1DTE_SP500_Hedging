@@ -1,7 +1,7 @@
 import numpy as np
 from src.utils.abstract_callibration import BaseModelCalibrator
 from src.merton.pricer import jd_pricer_surface
-from black_scholes.implied_volatility_inverter import iv_from_price
+from src.black_scholes.implied_volatility_inverter import iv_from_price
 from src.global_variables import (
     N_SEED,
     POOR_FIT_THRESHOLD,
@@ -90,7 +90,7 @@ class MertonCalibrator(BaseModelCalibrator):
             for j, i in enumerate(g.idx):
                 ivs[i] = iv_from_price(
                     prices[i],
-                    g.S_flat[j],
+                    g.F_flat[j],
                     g.K_flat[j],
                     g.t_val,
                     g.r_val,
