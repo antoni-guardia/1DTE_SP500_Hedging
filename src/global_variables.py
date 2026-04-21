@@ -29,6 +29,7 @@ CAL_BIS_N = 100  # bisection maximum iteration
 CAL_MIN_VEGA = 1e-10
 
 POOR_FIT_THRESHOLD = 2.0
+
 # ---------------------------------------------
 # MERTON MODEL
 # ---------------------------------------------
@@ -36,11 +37,11 @@ POOR_FIT_THRESHOLD = 2.0
 # Merton pricing
 MERTON_N_SUM = 20  # sum terms of merton pricing
 
-# Merton parameter callibration
+# Merton parameter calibration
 MERTON_BOUNDS = [
     (0.01, 1.0),  # sigma: diffusion vol
-    (0.01, 10.0),  # lambda_j: jump intensity (jumps/year)
-    (-0.8, 0.2),  # mu_j: mean jump size (percentage), -80% to +20%
+    (0.01, 10.0),  # lambda_j: jump intensity
+    (-0.8, 0.2),  # mu_j: mean jump size
     (0.01, 0.8),  # delta_j: jump vol
 ]
 MERTON_OPTI_MAX_ITER = 1000
@@ -53,3 +54,5 @@ MERTON_OPTI_TOL = 1e-6
 # Heston pricing
 HESTON_N_SUM = 120
 HESTON_L = 12
+
+# Heston Parameter Calibration

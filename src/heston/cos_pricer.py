@@ -3,10 +3,9 @@ from src.heston.characterisitc_function import sv_cf
 from src.global_variables import HESTON_N_SUM, HESTON_L
 
 
-def _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=12.0, q=0):
+def _sv_interval(kappa, theta, sigma, v0, rho, T, L=12.0):
     """
-    COS truncation interval [a, b] for the Heston model:
-      c_4 = 0,  half-width = L * sqrt(c_2),  centred at c_1.
+    COS truncation interval [a, b] for the Heston model in the forward measure.
 
     Parameters
     ----------
@@ -20,42 +19,31 @@ def _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=12.0, q=0):
         Initial instantaneous variance.
     rho : float
         Correlation between the asset and variance Brownian motions.
-    r : float
-        Risk-free rate (continuously compounded).
-    q : float
-        Continuous dividend yield.
     T : float
         Time to maturity in years.
     L : float, optional
         Interval half-width multiplier in units of sqrt(c_2). Default 12.
-        Larger values widen the truncation interval at the cost of more
-        COS terms needed for the same accuracy. c_2 scales as v0*T at
-        short maturities, so the interval naturally narrows with T,
-        giving finer grid resolution where the density is most peaked.
 
     Returns
     -------
-    (a, b) : tuple of floats, the truncation range in x = ln(S_T / S_0).
+    (a, b) : tuple of floats, truncation range in x = ln(F_T / F_0).
 
     Notes
     -----
-    c_1, c_2 follow Fang (2010, PhD thesis). There are typos in the
-    commonly-circulated c_2 formula across sources — this version has been
-    cross-checked against Oosterlee & Grzelak (2020).
+    Under the forward measure the drift of log(S) is zero, so mu = 0.
+    c_1, c_2 follow Fang (2010, PhD thesis), cross-checked against
+    Oosterlee & Grzelak (2020).
     """
-    mu = r - q
-
-    # Stable exponentials. expm1 avoids cancellation when kappa*T is small
-    # (critical at 1DTE where kappa*T ~ 1e-3).
+    # Forward measure: mu = 0
     kT = kappa * T
     e1 = np.exp(-kT)
     e2 = np.exp(-2.0 * kT)
-    om = -np.expm1(-kT)
+    om = -np.expm1(-kT)  # 1 - e^{-kT}, numerically stable
 
-    # ----- c_1 : E[X_T] -----
-    c1 = mu * T + om * (theta - v0) / (2.0 * kappa) - 0.5 * theta * T
+    # c_1 = E[log(S_T/S_0)] under Q with mu=0
+    c1 = om * (theta - v0) / (2.0 * kappa) - 0.5 * theta * T
 
-    # ----- c_2 : Var[X_T] -----
+    # c_2 = Var[log(S_T/S_0)]
     t1 = sigma * T * kappa * e1 * (v0 - theta) * (8.0 * kappa * rho - 4.0 * sigma)
     t2 = kappa * rho * sigma * om * (16.0 * theta - 8.0 * v0)
     t3 = (
@@ -70,7 +58,6 @@ def _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=12.0, q=0):
 
     c2 = (t1 + t2 + t3 + t4 + t5) / (8.0 * kappa**3)
 
-    # Roundoff guard: c_2 is mathematically > 0, but can hit -1e-16 degenerate parameters
     if c2 < 0.0:
         if c2 > -1e-12:
             c2 = 0.0
@@ -86,38 +73,27 @@ def _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=12.0, q=0):
 
 def _F_k(k, a, b, F, K, T, v0, kappa, theta, sigma, rho):
     """
-    COS coefficient F_k: projection of the Heston characteristic function onto
-    the k-th cosine basis function over [a, b].
+    COS coefficient F_k: projection of the Heston CF onto the k-th cosine basis.
 
     Parameters
     ----------
     k : int
         Cosine series index.
-    a : float
-        Left truncation bound (in log-moneyness space).
-    b : float
-        Right truncation bound (in log-moneyness space).
+    a, b : float
+        Left/right truncation bounds (in log-moneyness space).
     F : float
         Forward price.
     K : float
         Strike price.
     T : float
         Time to maturity (in years).
-    v0 : float
-        Initial instantaneous variance.
-    kappa : float
-        Mean reversion speed of the variance process.
-    theta : float
-        Long-term (steady-state) variance.
-    sigma : float
-        Volatility of variance (vol-of-vol).
-    rho : float
-        Correlation between asset and variance Brownian motions.
+    v0, kappa, theta, sigma, rho : float
+        Heston parameters.
 
     Returns
     -------
     float
-        Real part of the k-th characteristic function coefficient.
+        Real part of the k-th CF coefficient.
     """
     return np.real(
         sv_cf((k * np.pi) / (b - a), F, K, T, v0, kappa, theta, sigma, rho)
@@ -128,24 +104,6 @@ def _F_k(k, a, b, F, K, T, v0, kappa, theta, sigma, rho):
 def _chi_k(k, c, d, a, b):
     """
     COS payoff integral chi_k: integral of e^x * cos(omega_k * (x - a)) over [c, d].
-
-    Parameters
-    ----------
-    k : int
-        Cosine series index.
-    c : float
-        Lower integration bound (clipped payoff region).
-    d : float
-        Upper integration bound (clipped payoff region).
-    a : float
-        Left truncation bound.
-    b : float
-        Right truncation bound.
-
-    Returns
-    -------
-    float
-        Value of the chi_k integral.
     """
     omega_k = (k * np.pi) / (b - a)
     return (1.0 / (1.0 + omega_k**2)) * (
@@ -159,24 +117,7 @@ def _chi_k(k, c, d, a, b):
 def _psi_k(k, c, d, a, b):
     """
     COS payoff integral psi_k: integral of cos(omega_k * (x - a)) over [c, d].
-
-    Parameters
-    ----------
-    k : int
-        Cosine series index. When k == 0 returns d - c exactly.
-    c : float
-        Lower integration bound (clipped payoff region).
-    d : float
-        Upper integration bound (clipped payoff region).
-    a : float
-        Left truncation bound.
-    b : float
-        Right truncation bound.
-
-    Returns
-    -------
-    float
-        Value of the psi_k integral.
+    When k == 0 returns d - c exactly.
     """
     omega_k = (k * np.pi) / (b - a)
 
@@ -188,26 +129,7 @@ def _psi_k(k, c, d, a, b):
 
 def _U_k(k, a, b, K, option_type):
     """
-    COS payoff coefficient U_k: cosine-series coefficient of the discounted payoff
-    function (call or put) over the truncation interval [a, b].
-
-    Parameters
-    ----------
-    k : int
-        Cosine series index.
-    a : float
-        Left truncation bound (in log-moneyness space).
-    b : float
-        Right truncation bound (in log-moneyness space).
-    K : float
-        Strike price.
-    option_type : str
-        "call" or "put".
-
-    Returns
-    -------
-    float
-        k-th payoff coefficient.
+    COS payoff coefficient U_k for the truncation interval [a, b].
     """
     if option_type == "call":
         return K * (_chi_k(k, 0, b, a, b) - _psi_k(k, 0, b, a, b))
@@ -215,32 +137,26 @@ def _U_k(k, a, b, K, option_type):
         return K * (-_chi_k(k, a, 0, a, b) + _psi_k(k, a, 0, a, b))
 
 
-def sv_pricer(
-    F, S, K, r, q, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_SUM
-):
+def sv_pricer(F, K, r, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_SUM):
     """
-    Computes Heston stochastic-volatility price for a European option via the COS method.
+    Heston stochastic-volatility price via the COS method.
 
     Parameters
     ----------
     F : float
-        Forward price.
-    S : float
-        Spot price.
+        Forward price  F = S · exp((r − q) · T).
     K : float
         Strike price.
     r : float
-        Risk-free rate (continuously compounded).
-    q : float
-        Continuous dividend yield.
+        Risk-free rate (used for discounting only).
     T : float
         Time to maturity (in years).
     v0 : float
         Initial instantaneous variance.
     kappa : float
-        Mean reversion speed of the variance process.
+        Mean reversion speed.
     theta : float
-        Long-term (steady-state) variance.
+        Long-term variance.
     sigma : float
         Volatility of variance (vol-of-vol).
     rho : float
@@ -253,11 +169,12 @@ def sv_pricer(
     Returns
     -------
     float
-        European option price under the Heston model.
+        European option price under Heston.
     """
-    a, b = _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=HESTON_L, q=q)
-    a += np.log(S / K)
-    b += np.log(S / K)
+    a, b = _sv_interval(kappa, theta, sigma, v0, rho, T, L=HESTON_L)
+    x0 = np.log(F / K)
+    a += x0
+    b += x0
 
     U_array = np.array(
         [_U_k(k, a, b, K, option_type) for k in range(N + 1)], dtype=float
@@ -271,9 +188,32 @@ def sv_pricer(
     return np.exp(-r * T) * (2 / (b - a)) * (F_array @ U_array)
 
 
-def sv_delta(F, S, K, r, q, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):
-    a, b = _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=HESTON_L, q=q)
-    x0 = np.log(S / K)
+def sv_forward_delta(F, K, r, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):
+    """
+    Heston forward delta  ∂C/∂F  via the COS method.
+
+    Parameters
+    ----------
+    F : float
+        Forward price.
+    K : float
+        Strike price.
+    r : float
+        Risk-free rate.
+    T : float
+        Time to maturity (in years).
+    v0, kappa, theta, sigma, rho : float
+        Heston parameters.
+    N : int, optional
+        Number of COS terms.
+
+    Returns
+    -------
+    float
+        Forward delta of the call.
+    """
+    a, b = _sv_interval(kappa, theta, sigma, v0, rho, T, L=HESTON_L)
+    x0 = np.log(F / K)
     a += x0
     b += x0
 
@@ -286,52 +226,72 @@ def sv_delta(F, S, K, r, q, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):
         dtype=complex,
     )
 
-    dphi_dS = (phi * (1j * u)) / S
+    # ∂φ/∂F = (iu / F) · φ
+    dphi_dF = (phi * (1j * u)) / F
     exp_term = np.exp(-1j * u * a)
 
-    dF_array = np.real(dphi_dS * exp_term)
-
+    dF_array = np.real(dphi_dF * exp_term)
     dF_array[0] *= 0.5
 
     return np.exp(-r * T) * (2 / (b - a)) * (dF_array @ U_array)
 
 
-def sv_price_and_delta(
-    F, S, K, r, q, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_SUM
+def sv_price_and_forward_delta(
+    F, K, r, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_SUM
 ):
-    a, b = _sv_interval(kappa, theta, sigma, v0, rho, r, T, L=HESTON_L, q=q)
-    x0 = np.log(S / K)
+    """
+    Jointly computes Heston price and forward delta via the COS method.
+
+    Parameters
+    ----------
+    F : float
+        Forward price.
+    K : float
+        Strike price.
+    r : float
+        Risk-free rate.
+    T : float
+        Time to maturity (in years).
+    v0, kappa, theta, sigma, rho : float
+        Heston parameters.
+    option_type : str
+        "call" or "put".
+    N : int, optional
+        Number of COS terms.
+
+    Returns
+    -------
+    price : float
+    forward_delta : float
+    """
+    a, b = _sv_interval(kappa, theta, sigma, v0, rho, T, L=HESTON_L)
+    x0 = np.log(F / K)
     a += x0
     b += x0
 
     k_arr = np.arange(N + 1)
     u = (k_arr * np.pi) / (b - a)
 
-    # --- payoff ---
     U_array = np.array([_U_k(k, a, b, K, option_type) for k in k_arr], dtype=float)
 
-    # --- price (SAFE: reuse your working implementation) ---
     F_array = np.array(
         [_F_k(k, a, b, F, K, T, v0, kappa, theta, sigma, rho) for k in k_arr],
         dtype=float,
     )
 
-    # --- delta (manual differentiation) ---
     phi = np.array(
         [sv_cf(ui, F, K, T, v0, kappa, theta, sigma, rho) for ui in u],
         dtype=complex,
     )
 
-    dphi_dS = (phi * (1j * u)) / S
+    dphi_dF = (phi * (1j * u)) / F
     exp_term = np.exp(-1j * u * a)
+    dF_array = np.real(dphi_dF * exp_term)
 
-    dF_array = np.real(dphi_dS * exp_term)
-
-    # --- k=0 correction ---
     F_array[0] *= 0.5
     dF_array[0] *= 0.5
 
     price = np.exp(-r * T) * (2 / (b - a)) * (F_array @ U_array)
-    delta = np.exp(-r * T) * (2 / (b - a)) * (dF_array @ U_array)
+    fwd_delta = np.exp(-r * T) * (2 / (b - a)) * (dF_array @ U_array)
 
-    return price, delta
+    return price, fwd_delta

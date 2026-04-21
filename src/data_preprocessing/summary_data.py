@@ -1,23 +1,13 @@
-# %%
 import pandas as pd
-import numpy as np
 
-if __name__ == "__main__":
+
+def summary_stats():
     df = pd.read_parquet("data/cleaned/calibration_surface.parquet")
 
-    # %%
-    df["tau_class"] = pd.cut(
-        df["dte"],
-        bins=[0, 1, 7, 30, 90, np.inf],
-        labels=["1DTE", "2-7", "8-30", "31-90", "91+"],
-        right=True,
-    )
-
-    # %%
     summary = (
-        df.groupby(["tau_class", "moneyness_cat"], observed=True)
+        df.groupby(["dte_bucket", "moneyness_cat"], observed=True)
         .agg(
-            count=("optionid", "size"),
+            count=("mid_price", "size"),
             avg_mid=("mid_price", "mean"),
             avg_iv=("sigma", "mean"),
             avg_rel_spread=("rel_spread", "mean"),
@@ -25,5 +15,5 @@ if __name__ == "__main__":
         .round(4)
     )
 
-    summary_table = summary.unstack("tau_class")
+    summary_table = summary.unstack("dte_bucket")
     print(summary_table.to_string())

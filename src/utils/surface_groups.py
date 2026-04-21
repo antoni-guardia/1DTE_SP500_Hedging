@@ -1,54 +1,58 @@
-from collections import namedtuple
+from dataclasses import dataclass
 import numpy as np
 
-_SurfaceGroup = namedtuple(
-    "SurfaceGroup",
-    ["t_val", "r_val", "q_val", "opt_type", "S_g", "K_g", "S_flat", "K_flat", "idx"],
-)
+
+@dataclass(frozen=True)
+class SurfaceGroup:
+    t_val: float
+    r_val: float
+    q_val: float
+    option_type: str
+    S_g: float
+    K_g: np.ndarray
+    S_flat: np.ndarray
+    K_flat: np.ndarray
+    idx: np.ndarray
 
 
 def precompute_surface_groups(S, K, T, r, q, option_types):
-    """
-    Partition the option surface into groups sharing the same (T, r, option_type).
-
-    Must be called once per calibration day, before passing the surface to the
-    optimizer.  The result is constant for the entire optimisation and eliminates
-    all mask and array-slicing work from the hot objective loop.
-
-    Parameters
-    ----------
-    S, K, T, r, q : np.ndarray, shape (M,)
-    option_types : np.ndarray of str, shape (M,)
-
-    Returns
-    -------
-    list of _SurfaceGroup
-    """
+    option_types = np.asarray(option_types, dtype=str)
     groups = []
+
     for t_val in np.unique(T):
         t_mask = T == t_val
+
         for r_val in np.unique(r[t_mask]):
             tr_mask = t_mask & (r == r_val)
-            # q is constant within a (date, exdate) group, hence within (T, r)
-            q_val = float(q[tr_mask][0])
+
+            q_slice = q[tr_mask]
+            if not np.allclose(q_slice, q_slice[0]):
+                raise ValueError("q not constant within group")
+
+            q_val = float(q_slice[0])
+
             for opt_type in ("call", "put"):
                 mask = tr_mask & (option_types == opt_type)
-                if not mask.any():
+                if not np.any(mask):
                     continue
+
                 idx = np.where(mask)[0]
+
                 S_flat = S[idx]
                 K_flat = K[idx]
+
                 groups.append(
-                    _SurfaceGroup(
-                        t_val=t_val,
-                        r_val=r_val,
+                    SurfaceGroup(
+                        t_val=float(t_val),
+                        r_val=float(r_val),
                         q_val=q_val,
-                        opt_type=opt_type,
-                        S_g=S_flat[:, None],  # (M_g, 1) for pricing broadcast
-                        K_g=K_flat[:, None],  # (M_g, 1) for pricing broadcast
-                        S_flat=S_flat,  # (M_g,) for IV inversion
-                        K_flat=K_flat,  # (M_g,) for IV inversion
+                        option_type=opt_type,
+                        S_g=float(S_flat[0]),
+                        K_g=K_flat,
+                        S_flat=S_flat,
+                        K_flat=K_flat,
                         idx=idx,
                     )
                 )
+
     return groups

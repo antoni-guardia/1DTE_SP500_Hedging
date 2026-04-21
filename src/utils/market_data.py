@@ -1,5 +1,6 @@
 import pandas as pd
 from src.global_variables import DATE_INIT, DATE_END, DATE_INIT_SS, DATE_END_SS
+import pickle as pkl
 
 
 def _load_data_parquet(
@@ -142,7 +143,7 @@ def load_surface(date, df):
 
     Returns
     _______
-    array: (S, K, T, sigma_mkt, vega, option_type, F_synth, r)
+    array: (S, K, T, sigma_mkt, vega, option_type, F, r)
         returns the slice for that date as arrays ready for optimization.
 
     """
@@ -157,24 +158,28 @@ def load_surface(date, df):
         slice_["sigma"].values,
         slice_["vega"].values,
         slice_["option_type"].values,
-        slice_["F_synth"].values,
+        slice_["F"].values,
         slice_["r"].values,
+        slice_["q"].values,
     )
 
 
-def load_dates(df):
+def load_surfaces(path="data/surfaces/surface_dict.pkl"):
     """
     Given a dataframe returns all the unique dates
 
     Parameters
     __________
 
-    df: options dataframe
+    path: str
 
     Returns
     _______
 
-    Series: dataframe unique date series
+    dict[Surfaces]
 
     """
-    return pd.Series(sorted(df["date"].dropna().unique()))
+    surface_dict = None
+    with open(path, "rb") as f:
+        surface_dict = pkl.load(f)
+    return surface_dict
