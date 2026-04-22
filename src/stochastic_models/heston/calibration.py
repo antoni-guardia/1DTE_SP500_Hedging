@@ -1,7 +1,9 @@
 import numpy as np
 from src.utils.abstract_callibration import BaseModelCalibrator
-from src.heston.cos_pricer import sv_pricer_surface
-from src.black_scholes.implied_volatility_inverter import iv_from_price
+from src.stochastic_models.heston.cos_pricer import sv_pricer_surface
+from src.stochastic_models.black_scholes.implied_volatility_inverter import (
+    iv_from_price,
+)
 from src.global_variables import (
     N_SEED,
     POOR_FIT_THRESHOLD,
@@ -37,11 +39,12 @@ class HestonCalibrator(BaseModelCalibrator):
             "kappa": params[1],
             "theta": params[2],
             "rho": params[3],
+            "v0": params[4],
         }
 
     def price_surface(self, params, groups):
-        sigma, kappa, theta, rho = params
-        prices = sv_pricer_surface(groups, sigma, kappa, theta, rho)
+        sigma, kappa, theta, rho, v0 = params
+        prices = sv_pricer_surface(groups, sigma, kappa, theta, rho, v0)
 
         ivs = np.full_like(prices, np.nan)
 
@@ -53,7 +56,7 @@ class HestonCalibrator(BaseModelCalibrator):
                     g.K_flat[j],
                     g.t_val,
                     g.r_val,
-                    g.opt_type,
+                    g.option_type,
                 )
 
         return ivs

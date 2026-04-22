@@ -8,7 +8,7 @@ def create_surfaces_dict():
     df = load_calibration_data()
     dates = sorted(pd.to_datetime(df["date"]).unique())
 
-    surfaces_dict = {date: Surface(df, date).to_dict() for date in dates}
+    surfaces_dict = {date: Surface(df, date) for date in dates}
 
     with open("data/surfaces/surface_dict.pkl", "wb") as f:
         pkl.dump(surfaces_dict, f)

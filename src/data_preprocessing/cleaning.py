@@ -1,8 +1,10 @@
 # %%
 import pandas as pd
 import numpy as np
-from src.black_scholes.implied_volatility_inverter import iv_from_price_vec
-from src.black_scholes.pricer import bs_vega
+from src.stochastic_models.black_scholes.implied_volatility_inverter import (
+    iv_from_price_vec,
+)
+from src.stochastic_models.black_scholes.pricer import bs_vega
 
 # %%
 

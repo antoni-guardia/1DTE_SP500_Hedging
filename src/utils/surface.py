@@ -22,7 +22,7 @@ class Surface:
         self.vega = df["vega"].values
 
         self.groups = precompute_surface_groups(
-            self.F, self.K, self.T, self.r, self.q, self.option_type
+            self.F, self.K, self.T, self.r, self.option_type
         )
         self.weights = vega_weights(self.vega)
 

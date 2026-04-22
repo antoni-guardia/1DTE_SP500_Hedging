@@ -1,47 +1,9 @@
-"""
-Unit tests for ``src.merton.pricer``.
-
-Covers:
-    _jd_sum_params, jd_pricer, jd_forward_delta, jd_price_and_forward_delta
-
-Strategy: focus on LIMIT CONDITIONS and INVARIANTS. Validation rests on
-three classes of identities that are *independent* of any particular
-implementation.
-
-    (1) Model reductions — Merton must collapse to BS in two limits:
-          (a) λ = 0                     : no jumps ever fire
-          (b) μ_j = 0 AND δ_j = 0        : jumps fire but are size-0
-        Both are EXACT at the PDE/SDE level, modulo Poisson-truncation
-        residual only. For λ̃T ≤ 5 at N=20 that residual is below 1e-13.
-
-    (2) Martingale / no-arbitrage invariants (q=0, forward parametrisation):
-          (a) Put-call parity       C − P = (F − K) e^{−rT}
-          (b) Non-negativity and upper bounds from BS building blocks
-          (c) Jensen: Merton ≥ BS at matched σ, because jumps add
-              log-return variance while preserving the forward.
-
-    (3) Limit regimes:
-          (a) T → 0  : intrinsic value
-          (b) F → ∞  : forward-discounted lower bound
-          (c) F → 0  : price vanishes
-          (d) Truncation order N: stability as N ↑ from default to 80.
-
-    (4) Greek-pricer consistency:
-          (a) Forward Δ = ∂price/∂F via central finite difference (1 bp bump).
-          (b) Joint jd_price_and_forward_delta bit-matches separate calls.
-
-Pytest invocation:
-    pytest -v tests/test_merton/test_jd_pricer.py
-"""
-
-from __future__ import annotations
-
 import numpy as np
 import pytest
 from scipy.stats import poisson
 
-from src.black_scholes.pricer import bs_price, bs_forward_delta
-from src.merton.pricer import (
+from src.stochastic_models.black_scholes.pricer import bs_price, bs_forward_delta
+from src.stochastic_models.merton.pricer import (
     _jd_sum_params,
     jd_pricer,
     jd_forward_delta,

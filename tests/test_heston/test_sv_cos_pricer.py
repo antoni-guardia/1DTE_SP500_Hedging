@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 from scipy.integrate import quad
 
-from src.black_scholes.pricer import bs_price, bs_vega
-from src.heston.cos_pricer import (
+from src.stochastic_models.black_scholes.pricer import bs_price, bs_vega
+from src.stochastic_models.heston.cos_pricer import (
     _sv_interval,
     _F_k,
     _chi_k,

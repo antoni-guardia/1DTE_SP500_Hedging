@@ -1,4 +1,4 @@
-from src.black_scholes.pricer import bs_price, bs_vega, _bs_price_vec
+from src.stochastic_models.black_scholes.pricer import bs_price, bs_vega, _bs_price_vec
 import numpy as np
 from src.global_variables import (
     CAL_TOL,

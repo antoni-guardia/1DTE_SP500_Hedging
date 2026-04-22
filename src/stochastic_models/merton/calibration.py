@@ -1,7 +1,13 @@
 import numpy as np
 from src.utils.abstract_callibration import BaseModelCalibrator
-from src.merton.pricer import jd_pricer_surface
-from src.black_scholes.implied_volatility_inverter import iv_from_price
+from src.stochastic_models.merton.pricer import (
+    jd_pricer_surface,
+    jd_pricer_surface_batch,
+)
+from src.stochastic_models.black_scholes.implied_volatility_inverter import (
+    iv_from_price,
+    iv_from_price_vec,
+)
 from src.global_variables import (
     N_SEED,
     POOR_FIT_THRESHOLD,
@@ -94,7 +100,62 @@ class MertonCalibrator(BaseModelCalibrator):
                     g.K_flat[j],
                     g.t_val,
                     g.r_val,
-                    g.opt_type,
+                    g.option_type,
                 )
 
         return ivs
+
+    def price_surface_batch(self, params_batch, groups):
+        """
+        Evaluate Merton IVs for a population of P parameter vectors.
+
+        Parameters
+        ----------
+        params_batch : (P, 4) array — [sigma, lambda_j, mu_j, delta_j]
+        groups : list of SurfaceGroup
+
+        Returns
+        -------
+        (P, total_size) numpy array of implied volatilities
+        """
+        prices_batch = jd_pricer_surface_batch(groups, params_batch)
+
+        P, total_size = prices_batch.shape
+
+        # Build flat surface arrays once for vectorised IV inversion
+        F_all = np.empty(total_size)
+        K_all = np.empty(total_size)
+        T_all = np.empty(total_size)
+        r_all = np.empty(total_size)
+        types_all = np.empty(total_size, dtype=object)
+        for g in groups:
+            F_all[g.idx] = g.F_flat
+            K_all[g.idx] = g.K_flat
+            T_all[g.idx] = g.t_val
+            r_all[g.idx] = g.r_val
+            types_all[g.idx] = g.option_type
+
+        # Tile surface data P times and invert all prices in one vectorised call
+        ivs_flat = iv_from_price_vec(
+            prices_batch.ravel(),
+            np.tile(F_all, P),
+            np.tile(K_all, P),
+            np.tile(T_all, P),
+            np.tile(r_all, P),
+            np.tile(types_all, P),
+        )
+        return ivs_flat.reshape(P, total_size)
+
+
+if __name__ == "__main__":
+    import pandas as pd
+    from src.utils.market_data import load_surfaces
+
+    surface_dict = load_surfaces()
+
+    calibrator = MertonCalibrator()
+    results = calibrator.calibrate(surface_dict)
+
+    results_df = pd.DataFrame(results)
+    print(results_df)
+    results_df.to_csv("data/calibration/merton_calibration.csv", index=False)

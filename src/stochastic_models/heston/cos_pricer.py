@@ -1,5 +1,5 @@
 import numpy as np
-from src.heston.characterisitc_function import sv_cf
+from src.stochastic_models.heston.characterisitc_function import sv_cf
 from src.global_variables import HESTON_N_SUM, HESTON_L
 
 
@@ -299,5 +299,55 @@ def sv_price_and_forward_delta(
     return price, fwd_delta
 
 
-def sv_pricer_surface():
-    pass
+def sv_pricer_surface(groups, sigma, kappa, theta, rho, v0, N=HESTON_N_SUM):
+    """
+    Heston COS prices for a full volatility surface grouped by (T, option_type).
+
+    Parameters
+    ----------
+    groups : list
+        Each element has attributes: idx, F_flat, T_flat, K_flat, r_val, option_type.
+    sigma, kappa, theta, rho, v0 : float
+        Heston parameters.
+    N : int, optional
+        Number of COS terms.
+
+    Returns
+    -------
+    results : ndarray of shape (total_size,)
+        Prices indexed by the original positions in g.idx.
+    """
+    total_size = sum(len(g.idx) for g in groups)
+    results = np.full(total_size, np.nan)
+    for g in groups:
+        F_arr = g.F_flat
+        T_g = g.t_val
+        K_arr = g.K_flat
+
+        a, b = _sv_interval(kappa, theta, sigma, v0, rho, T_g, L=HESTON_L)
+        x0 = np.log(F_arr / K_arr)
+        a += x0
+        b += x0
+
+        # a, b are now arrays of shape (n_strikes,); b - a is scalar
+        U_array = np.array(
+            [_U_k(k, a, b, K_arr, g.option_type) for k in range(N + 1)], dtype=float
+        )
+        F_array = np.array(
+            [
+                _F_k(k, a, b, F_arr, K_arr, T_g, v0, kappa, theta, sigma, rho)
+                for k in range(N + 1)
+            ],
+            dtype=float,
+        )
+        F_array[0] *= 0.5
+
+        # sum over COS index k for each strike → shape (n_strikes,)
+        prices = (
+            np.exp(-g.r_val * T_g) * (2 / (b - a)) * (F_array * U_array).sum(axis=0)
+        )
+
+        for j, i in enumerate(g.idx):
+            results[i] = prices[j]
+
+    return results

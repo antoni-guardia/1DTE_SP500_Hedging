@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from scipy.stats import norm
 
-from src.black_scholes.pricer import (
+from stochastic_models.black_scholes.pricer import (
     _bs_d1_d2,
     bs_price,
     bs_forward_delta,

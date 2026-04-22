@@ -1,7 +1,10 @@
 import numpy as np
 from scipy.stats import poisson
 
-from src.black_scholes.pricer import bs_price, bs_price_and_forward_delta
+from src.stochastic_models.black_scholes.pricer import (
+    bs_price,
+    bs_price_and_forward_delta,
+)
 from src.global_variables import MERTON_N_SUM
 
 
@@ -335,22 +338,22 @@ def jd_pricer_surface(groups, sigma, lambda_j, mu_j, delta_j):
     results = np.full(total_size, np.nan)
 
     for g in groups:
-        F_g = float(g.F_flat[0])
+        F_arr = g.F_flat
         K_arr = g.K_flat
 
         if g.t_val <= 0:
             if g.option_type == "call":
-                prices = np.maximum(F_g - K_arr, 0.0)
+                prices = np.maximum(F_arr - K_arr, 0.0)
             else:
-                prices = np.maximum(K_arr - F_g, 0.0)
+                prices = np.maximum(K_arr - F_arr, 0.0)
         else:
             r_n, sigma_n, w_n = _jd_sum_params(
                 g.t_val, g.r_val, sigma, lambda_j, mu_j, delta_j
             )
-            F_n = F_g * np.exp((r_n - g.r_val) * g.t_val)  # shape (N+1,)
-            # K_arr[:, None] (M,1) × F_n[None,:] (1,N+1) → bs_price (M, N+1)
+            # F_arr[:, None] (M,1) * exp(...)[None,:] (1,N+1) → F_n (M, N+1)
+            F_n = F_arr[:, None] * np.exp((r_n - g.r_val) * g.t_val)[None, :]
             prices_2d = bs_price(
-                F_n[None, :],
+                F_n,
                 K_arr[:, None],
                 g.t_val,
                 r_n[None, :],
@@ -361,5 +364,67 @@ def jd_pricer_surface(groups, sigma, lambda_j, mu_j, delta_j):
 
         for j, i in enumerate(g.idx):
             results[i] = prices[j]
+
+    return results
+
+
+def jd_pricer_surface_batch(groups, params_batch, N=MERTON_N_SUM):
+    """
+    Evaluate jd_pricer_surface for an entire population in one call.
+
+    Parameters
+    ----------
+    groups : list of SurfaceGroup
+    params_batch : (P, 4) array — [sigma, lambda_j, mu_j, delta_j] for P candidates
+    N : int
+
+    Returns
+    -------
+    (P, total_size) array of prices
+    """
+    P = params_batch.shape[0]
+    sigma_arr = params_batch[:, 0]
+    lambda_arr = params_batch[:, 1]
+    mu_arr = params_batch[:, 2]
+    delta_arr = params_batch[:, 3]
+
+    total_size = sum(len(g.idx) for g in groups)
+    results = np.full((P, total_size), np.nan)
+    n = np.arange(N + 1, dtype=float)
+
+    for g in groups:
+        F_arr = g.F_flat
+        K_arr = g.K_flat
+
+        if g.t_val <= 0:
+            if g.option_type == "call":
+                payoff = np.maximum(F_arr - K_arr, 0.0)
+            else:
+                payoff = np.maximum(K_arr - F_arr, 0.0)
+            results[:, g.idx] = np.broadcast_to(payoff[None, :], (P, len(K_arr)))
+            continue
+
+        # Per-candidate Poisson sum parameters — shapes (P, N+1)
+        r_n = (g.r_val - lambda_arr * mu_arr)[:, None] + (
+            np.log1p(mu_arr)[:, None] * n[None, :] / g.t_val
+        )
+        sigma_n = np.sqrt(
+            sigma_arr[:, None] ** 2 + delta_arr[:, None] ** 2 * n[None, :] / g.t_val
+        )
+        w_n = poisson.pmf(n[None, :], (lambda_arr * (1.0 + mu_arr) * g.t_val)[:, None])
+
+        # F_n[p, m, k] = F[m] * exp((r_n[p,k] - r) * T)  →  (P, M, N+1)
+        F_n = F_arr[None, :, None] * np.exp((r_n - g.r_val) * g.t_val)[:, None, :]
+
+        # BS price (P, M, N+1) then contract over k
+        prices_3d = bs_price(
+            F_n,
+            K_arr[None, :, None],
+            g.t_val,
+            r_n[:, None, :],
+            sigma_n[:, None, :],
+            g.option_type,
+        )
+        results[:, g.idx] = np.einsum("pmk,pk->pm", prices_3d, w_n)
 
     return results
