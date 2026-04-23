@@ -25,20 +25,13 @@ class BaseModelCalibrator(ABC):
     # ------------------------------------------------------------------
 
     @abstractmethod
-    def price_surface(self, params, groups):
-        """Return (n_options,) IV array for a single parameter vector."""
+    def price_surface(self, params, groups, IV=False):
+        """Return (n_options,) model prices (IV=False) or IVs (IV=True)."""
         pass
 
     @abstractmethod
-    def price_surface_batch(self, params_batch, groups):
-        """
-        Return (P, n_options) IV array for a population of P parameter vectors.
-
-        Parameters
-        ----------
-        params_batch : (P, n_params) array
-        groups : list of SurfaceGroup
-        """
+    def price_surface_batch(self, params_batch, groups, IV=False):
+        """Return (P, n_options) model prices (IV=False) or IVs (IV=True)."""
         pass
 
     @abstractmethod
@@ -53,25 +46,50 @@ class BaseModelCalibrator(ABC):
     # Objective functions
     # ------------------------------------------------------------------
 
-    def objective(self, params, groups, market_iv, weights):
-        model_ivs = self.price_surface(params, groups)
-        valid = ~np.isnan(model_ivs)
+    def objective(self, params, groups, market_prices, market_iv, weights, IV=False):
+        if IV:
+            model_vals = self.price_surface(params, groups, IV=True)
+            target = market_iv
+        else:
+            model_vals = self.price_surface(params, groups, IV=False)
+            target = market_prices
+
+        valid = np.isfinite(model_vals) & (model_vals >= 0)
+        if not IV:
+            valid &= target > 0
         if not valid.any():
             return np.inf
         w = weights[valid]
-        w /= w.sum()
-        return iv_rmse(model_ivs[valid], market_iv[valid], w)
+        w = w / w.sum()
+        if IV:
+            return iv_rmse(model_vals[valid], target[valid], w)
+        diff = (model_vals[valid] - target[valid]) / target[valid]
+        return float(np.sqrt(np.sum(w * diff**2)))
 
-    def objective_batch(self, params_batch, groups, market_iv, weights):
+    def objective_batch(
+        self, params_batch, groups, market_prices, market_iv, weights, IV=False
+    ):
         """
         Vectorised RMSE for all P candidates at once.
 
         Returns (P,) array of RMSE values.
         """
-        model_ivs = self.price_surface_batch(params_batch, groups)  # (P, n_options)
+        if IV:
+            model_vals = self.price_surface_batch(params_batch, groups, IV=True)
+            target = market_iv
+        else:
+            model_vals = self.price_surface_batch(params_batch, groups, IV=False)
+            target = market_prices
 
-        valid = ~np.isnan(model_ivs)
-        diff = model_ivs - market_iv[None, :]
+        valid = np.isfinite(model_vals) & (model_vals >= 0)
+        if not IV:
+            valid &= target[None, :] > 0
+            safe_target = np.where(target > 0, target, 1.0)
+            diff = np.where(
+                valid, (model_vals - target[None, :]) / safe_target[None, :], 0.0
+            )
+        else:
+            diff = np.where(valid, model_vals - target[None, :], 0.0)
         w_masked = np.where(valid, weights[None, :], 0.0)
         w_sum = w_masked.sum(axis=1, keepdims=True)
         w_norm = np.where(w_sum > 0, w_masked / w_sum, 0.0)
@@ -118,8 +136,8 @@ class BaseModelCalibrator(ABC):
 
             trial_fitness = self.objective_batch(trial, *args)
             improved = trial_fitness < fitness
-            pop = np.where(improved[:, None], trial, pop)
-            fitness = np.where(improved, trial_fitness, fitness)
+            pop[improved] = trial[improved]
+            fitness[improved] = trial_fitness[improved]
 
             best_f, std_f = fitness.min(), fitness.std()
             print(
@@ -170,13 +188,16 @@ class BaseModelCalibrator(ABC):
     # Full dataset calibration
     # ------------------------------------------------------------------
 
-    def calibrate(self, surface_dict):
+    def calibrate(self, surface_dict, IV=False):
         """
         Calibrate day-by-day over the full surface dictionary.
 
         Parameters
         ----------
         surface_dict : dict[date, Surface]
+        IV : bool, optional
+            If True, minimise IV RMSE (slower, requires IV inversion per evaluation).
+            If False (default), minimise relative price RMSE weighted by vega.
         """
         results = []
         x0 = None
@@ -186,14 +207,35 @@ class BaseModelCalibrator(ABC):
 
         for i, date in enumerate(dates):
             surface = surface_dict[date]
-            args = (surface.groups, surface.sigma_mkt, surface.weights)
+            args = (
+                surface.groups,
+                surface.market_prices,
+                surface.sigma_mkt,
+                surface.weights,
+                IV,
+            )
             x0, rmse = self.calibrate_day(args, x0)
+
+            iv_args = (
+                surface.groups,
+                surface.market_prices,
+                surface.sigma_mkt,
+                surface.weights,
+                True,
+            )
+            rmse_iv = self.objective(x0, *iv_args)
+            if IV:
+                price_args = (surface.groups, surface.market_prices, surface.sigma_mkt, surface.weights, False)
+                rmse_price = self.objective(x0, *price_args)
+            else:
+                rmse_price = rmse
 
             results.append(
                 store_calibration_result(
                     date=date,
                     params=self.param_dict(x0),
-                    rmse=rmse,
+                    rmse_price=rmse_price,
+                    rmse_iv=rmse_iv,
                     model_name=self.model_name(),
                 )
             )
@@ -205,7 +247,7 @@ class BaseModelCalibrator(ABC):
             eta_min, eta_sec = divmod(int(eta), 60)
             print(
                 f"[{self.model_name()}] {n_done}/{n_total} ({pct:.1f}%) — "
-                f"rmse={rmse:.4f} — ETA {eta_min}m{eta_sec:02d}s",
+                f"rmse_price={rmse_price:.4f}  rmse_iv={rmse_iv:.4f} — ETA {eta_min}m{eta_sec:02d}s",
                 flush=True,
             )
 

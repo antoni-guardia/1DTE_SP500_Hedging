@@ -4,9 +4,9 @@ from src.stochastic_models.merton.pricer import (
     jd_pricer_surface,
     jd_pricer_surface_batch,
 )
-from src.stochastic_models.black_scholes.implied_volatility_inverter import (
-    iv_from_price,
-    iv_from_price_vec,
+from src.stochastic_models.black_scholes.peter_jackel_iv_inverter import (
+    peter_jackel_iv_inverter as iv_from_price,
+    peter_jackel_iv_inverter_vec as iv_from_price_vec,
 )
 from src.global_variables import (
     N_SEED,
@@ -64,65 +64,34 @@ class MertonCalibrator(BaseModelCalibrator):
             "delta_j": params[3],
         }
 
-    def price_surface(self, params, groups):
-        """
-        Computes model IVs for the full option surface using Merton pricing.
-
-        Parameters
-        ----------
-        params : array-like
-            [sigma, lambda_j, mu_j, delta_j]
-        groups : list of SurfaceGroup
-            Precomputed surface groups from precompute_surface_groups.
-
-        Returns
-        -------
-        np.ndarray
-            Model implied volatilities aligned with dataset indices.
-        """
+    def price_surface(self, params, groups, IV=False):
         sigma, lambda_j, mu_j, delta_j = params
+        prices = jd_pricer_surface(groups, sigma, lambda_j, mu_j, delta_j)
 
-        prices = jd_pricer_surface(
-            groups,
-            sigma,
-            lambda_j,
-            mu_j,
-            delta_j,
-        )
+        if IV:
+            ivs = np.full_like(prices, np.nan)
+            for g in groups:
+                for j, i in enumerate(g.idx):
+                    ivs[i] = iv_from_price(
+                        prices[i],
+                        g.F_flat[j],
+                        g.K_flat[j],
+                        g.t_val,
+                        g.r_val,
+                        g.option_type,
+                    )
+            return ivs
 
-        ivs = np.full_like(prices, np.nan)
+        return prices
 
-        for g in groups:
-            for j, i in enumerate(g.idx):
-                ivs[i] = iv_from_price(
-                    prices[i],
-                    g.F_flat[j],
-                    g.K_flat[j],
-                    g.t_val,
-                    g.r_val,
-                    g.option_type,
-                )
-
-        return ivs
-
-    def price_surface_batch(self, params_batch, groups):
-        """
-        Evaluate Merton IVs for a population of P parameter vectors.
-
-        Parameters
-        ----------
-        params_batch : (P, 4) array — [sigma, lambda_j, mu_j, delta_j]
-        groups : list of SurfaceGroup
-
-        Returns
-        -------
-        (P, total_size) numpy array of implied volatilities
-        """
+    def price_surface_batch(self, params_batch, groups, IV=False):
         prices_batch = jd_pricer_surface_batch(groups, params_batch)
+
+        if not IV:
+            return prices_batch
 
         P, total_size = prices_batch.shape
 
-        # Build flat surface arrays once for vectorised IV inversion
         F_all = np.empty(total_size)
         K_all = np.empty(total_size)
         T_all = np.empty(total_size)
@@ -135,8 +104,7 @@ class MertonCalibrator(BaseModelCalibrator):
             r_all[g.idx] = g.r_val
             types_all[g.idx] = g.option_type
 
-        # Tile surface data P times and invert all prices in one vectorised call
-        ivs_flat = iv_from_price_vec(
+        ivs_flat, _ = iv_from_price_vec(
             prices_batch.ravel(),
             np.tile(F_all, P),
             np.tile(K_all, P),

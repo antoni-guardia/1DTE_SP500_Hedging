@@ -3,6 +3,33 @@ from src.stochastic_models.heston.characterisitc_function import sv_cf
 from src.global_variables import HESTON_N_SUM, HESTON_L
 
 
+def sv_cumulant_1(kappa, theta, v0, T):
+    kT = kappa * T
+    om = -np.expm1(-kT)
+    return om * (theta - v0) / (2.0 * kappa) - 0.5 * theta * T
+
+
+def sv_cumulant_2(kappa, theta, sigma, v0, rho, T):
+    kT = kappa * T
+    e1 = np.exp(-kT)
+    e2 = np.exp(-2.0 * kT)
+    om = -np.expm1(-kT)
+
+    t1 = sigma * T * kappa * e1 * (v0 - theta) * (8.0 * kappa * rho - 4.0 * sigma)
+    t2 = kappa * rho * sigma * om * (16.0 * theta - 8.0 * v0)
+    t3 = (
+        2.0
+        * theta
+        * kappa
+        * T
+        * (-4.0 * kappa * rho * sigma + sigma**2 + 4.0 * kappa**2)
+    )
+    t4 = sigma**2 * ((theta - 2.0 * v0) * e2 + theta * (6.0 * e1 - 7.0) + 2.0 * v0)
+    t5 = 8.0 * kappa**2 * (v0 - theta) * om
+
+    return (t1 + t2 + t3 + t4 + t5) / (8.0 * kappa**3)
+
+
 def _sv_interval(kappa, theta, sigma, v0, rho, T, L=HESTON_L):
     """
     COS truncation interval [a, b] for the Heston model in the forward measure.
@@ -35,28 +62,8 @@ def _sv_interval(kappa, theta, sigma, v0, rho, T, L=HESTON_L):
     Oosterlee & Grzelak (2020).
     """
     # Forward measure: mu = 0
-    kT = kappa * T
-    e1 = np.exp(-kT)
-    e2 = np.exp(-2.0 * kT)
-    om = -np.expm1(-kT)  # 1 - e^{-kT}, numerically stable
-
-    # c_1 = E[log(S_T/S_0)] under Q with mu=0
-    c1 = om * (theta - v0) / (2.0 * kappa) - 0.5 * theta * T
-
-    # c_2 = Var[log(S_T/S_0)]
-    t1 = sigma * T * kappa * e1 * (v0 - theta) * (8.0 * kappa * rho - 4.0 * sigma)
-    t2 = kappa * rho * sigma * om * (16.0 * theta - 8.0 * v0)
-    t3 = (
-        2.0
-        * theta
-        * kappa
-        * T
-        * (-4.0 * kappa * rho * sigma + sigma**2 + 4.0 * kappa**2)
-    )
-    t4 = sigma**2 * ((theta - 2.0 * v0) * e2 + theta * (6.0 * e1 - 7.0) + 2.0 * v0)
-    t5 = 8.0 * kappa**2 * (v0 - theta) * om
-
-    c2 = (t1 + t2 + t3 + t4 + t5) / (8.0 * kappa**3)
+    c1 = sv_cumulant_1(kappa, theta, v0, T)
+    c2 = sv_cumulant_2(kappa, theta, sigma, v0, rho, T)
 
     if c2 < 0.0:
         if c2 > -1e-12:
@@ -144,7 +151,7 @@ def sv_pricer(F, K, r, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_
     Parameters
     ----------
     F : float
-        Forward price  F = S · exp((r − q) · T).
+        Forward price  F = S · exp((r - q) · T).
     K : float
         Strike price.
     r : float

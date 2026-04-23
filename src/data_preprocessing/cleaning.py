@@ -1,8 +1,8 @@
 # %%
 import pandas as pd
 import numpy as np
-from src.stochastic_models.black_scholes.implied_volatility_inverter import (
-    iv_from_price_vec,
+from src.stochastic_models.black_scholes.peter_jackel_iv_inverter import (
+    peter_jackel_iv_inverter_vec as iv_from_price_vec,
 )
 from src.stochastic_models.black_scholes.pricer import bs_vega
 
@@ -231,8 +231,7 @@ def compute_forwards(op):
     _log_day_drops(d0, d, d1_0, d1)
     n_before_iv, d0, d1_0 = len(op), d, d1
 
-    flags = np.where(op["option_type"].values == "call", "c", "p")
-    op["sigma"] = iv_from_price_vec(
+    sigma_vals, below_intrinsic = iv_from_price_vec(
         prices=op["mid_price"].values,
         F=op["F"].values,
         K=op["K"].values,
@@ -240,10 +239,28 @@ def compute_forwards(op):
         T=op["T"].values,
         option_types=op["option_type"],
     )
+    op["sigma"] = sigma_vals
+
+    moneyness_bucket = pd.cut(
+        op["K"].values / op["F"].values,
+        bins=[0, 0.95, 0.98, 1.02, 1.05, np.inf],
+        labels=["deep_otm_put", "otm_put", "atm", "otm_call", "deep_otm_call"],
+        right=True,
+    )
+    print(f"  Price ≤ intrinsic:           {below_intrinsic.mean():.3%} of options")
+    print(
+        pd.Series(below_intrinsic, dtype=float)
+        .groupby(moneyness_bucket)
+        .mean()
+        .rename("below_intrinsic_rate")
+        .to_string()
+    )
+
     op = op[op["sigma"].notna() & (op["sigma"] > 0)].copy()
     d, d1 = _snap(op)
     print(
-        f"  After IV inversion:          {len(op):>10,}  (dropped {n_before_iv - len(op):,})"
+        f"  After IV inversion:          {len(op):>10,}  (dropped {n_before_iv - len(op):,}"
+        f", of which {int(below_intrinsic.sum()):,} price ≤ intrinsic)"
     )
     _log_day_drops(d0, d, d1_0, d1)
     d0, d1_0 = d, d1
@@ -407,7 +424,6 @@ def execute_cleaning():
     op, n_raw = load_data("data/merged/spx_options.parquet")
     op = apply_basic_filters(op)
     op = compute_forwards(op)
-    # q filter removed — month/quarter-end dates with unusual dividend flows produce q outside normal bounds but are valid observations.
     op = filter_otm(op)
     op = filter_intrinsic(op)
     op = compute_features(op)

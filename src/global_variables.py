@@ -28,7 +28,7 @@ CAL_MAX_IV = 5.0  # maximum IV to be found
 CAL_BIS_N = 100  # bisection maximum iteration
 CAL_MIN_VEGA = 1e-10
 
-POOR_FIT_THRESHOLD = 2.0
+POOR_FIT_THRESHOLD = 0.02
 
 # ---------------------------------------------
 # MERTON MODEL

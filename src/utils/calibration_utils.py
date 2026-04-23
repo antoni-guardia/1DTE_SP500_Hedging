@@ -42,25 +42,11 @@ def iv_rmse(model_ivs, market_ivs, weights):
     return np.sqrt(np.sum(weights * (model_ivs - market_ivs) ** 2))
 
 
-def store_calibration_result(date, params, rmse, model_name):
-    """
-    Packages a calibration result as a flat dict row.
-
-    Intended for appending to a list that is later converted to a DataFrame.
-
-    Parameters
-    ----------
-    date : any
-        Calibration date (e.g. datetime or str).
-    params : dict
-        Fitted model parameters.
-    rmse : float
-        Calibration RMSE.
-    model_name : str
-        Identifier for the model (e.g. "BS", "Merton").
-
-    Returns
-    -------
-    dict
-    """
-    return {"date": date, "model": model_name, "rmse": rmse, **params}
+def store_calibration_result(date, params, rmse_price, rmse_iv, model_name):
+    return {
+        "date": date,
+        "model": model_name,
+        "rmse_price": rmse_price,
+        "rmse_iv": rmse_iv,
+        **params,
+    }

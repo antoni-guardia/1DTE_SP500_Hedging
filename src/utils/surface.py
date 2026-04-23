@@ -18,6 +18,7 @@ class Surface:
         self.r = df["r"].values
         self.q = df["q"].values
         self.option_type = df["option_type"].values
+        self.market_prices = df["mid_price"].values
         self.sigma_mkt = df["sigma"].values
         self.vega = df["vega"].values
 

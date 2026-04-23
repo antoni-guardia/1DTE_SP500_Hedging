@@ -1,8 +1,9 @@
 import numpy as np
 from src.utils.abstract_callibration import BaseModelCalibrator
 from src.stochastic_models.heston.cos_pricer import sv_pricer_surface
-from src.stochastic_models.black_scholes.implied_volatility_inverter import (
-    iv_from_price,
+from src.stochastic_models.black_scholes.peter_jackel_iv_inverter import (
+    peter_jackel_iv_inverter as iv_from_price,
+    peter_jackel_iv_inverter_vec as iv_from_price_vec,
 )
 from src.global_variables import (
     N_SEED,
@@ -42,21 +43,57 @@ class HestonCalibrator(BaseModelCalibrator):
             "v0": params[4],
         }
 
-    def price_surface(self, params, groups):
+    def price_surface(self, params, groups, IV=False):
         sigma, kappa, theta, rho, v0 = params
         prices = sv_pricer_surface(groups, sigma, kappa, theta, rho, v0)
 
-        ivs = np.full_like(prices, np.nan)
+        if IV:
+            ivs = np.full_like(prices, np.nan)
 
+            for g in groups:
+                for j, i in enumerate(g.idx):
+                    ivs[i] = iv_from_price(
+                        prices[i],
+                        g.F_flat[j],
+                        g.K_flat[j],
+                        g.t_val,
+                        g.r_val,
+                        g.option_type,
+                    )
+
+            return ivs
+
+        return prices
+
+    def price_surface_batch(self, params_batch, groups, IV=False):
+        P = params_batch.shape[0]
+        total_size = sum(len(g.idx) for g in groups)
+        prices_batch = np.full((P, total_size), np.nan)
+
+        for p, params in enumerate(params_batch):
+            prices_batch[p] = self.price_surface(params, groups, IV=False)
+
+        if not IV:
+            return prices_batch
+
+        F_all = np.empty(total_size)
+        K_all = np.empty(total_size)
+        T_all = np.empty(total_size)
+        r_all = np.empty(total_size)
+        types_all = np.empty(total_size, dtype=object)
         for g in groups:
-            for j, i in enumerate(g.idx):
-                ivs[i] = iv_from_price(
-                    prices[i],
-                    g.F_flat[j],
-                    g.K_flat[j],
-                    g.t_val,
-                    g.r_val,
-                    g.option_type,
-                )
+            F_all[g.idx] = g.F_flat
+            K_all[g.idx] = g.K_flat
+            T_all[g.idx] = g.t_val
+            r_all[g.idx] = g.r_val
+            types_all[g.idx] = g.option_type
 
-        return ivs
+        ivs_flat, _ = iv_from_price_vec(
+            prices_batch.ravel(),
+            np.tile(F_all, P),
+            np.tile(K_all, P),
+            np.tile(T_all, P),
+            np.tile(r_all, P),
+            np.tile(types_all, P),
+        )
+        return ivs_flat.reshape(P, total_size)

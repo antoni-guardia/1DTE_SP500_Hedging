@@ -2,3 +2,8 @@
 *.parquet
 old
 *.pkl
+*.pyc
+*.json
+*.hpp
+*.sh
+.*
