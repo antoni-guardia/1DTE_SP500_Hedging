@@ -29,6 +29,18 @@ CAL_BIS_N = 100  # bisection maximum iteration
 CAL_MIN_VEGA = 1e-10
 
 POOR_FIT_THRESHOLD = 0.02
+# ---------------------------------------------
+# SVI MODEL
+# ---------------------------------------------
+
+SVI_SIGMA_MIN = 0.005
+SVI_SIGMA_MAX = 1
+SVI_RESTARTS_INIT = 2
+SVI_RESTARTS_EXTRA = 3
+SVI_AGREE_TOL = 1e-3
+SVI_MAX_ITER = 300
+SVI_N_JOBS = -1  # -1 = all cores
+
 
 # ---------------------------------------------
 # MERTON MODEL

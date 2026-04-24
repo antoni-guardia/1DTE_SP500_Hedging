@@ -21,6 +21,7 @@ class Surface:
         self.market_prices = df["mid_price"].values
         self.sigma_mkt = df["sigma"].values
         self.vega = df["vega"].values
+        self.k = df["k"].values
 
         self.groups = precompute_surface_groups(
             self.F, self.K, self.T, self.r, self.option_type
@@ -38,6 +39,7 @@ class Surface:
             "option_type": self.option_type,
             "sigma_mkt": self.sigma_mkt,
             "vega": self.vega,
+            "k": self.k,
             "weights": self.weights,
             "groups": self.groups,
         }

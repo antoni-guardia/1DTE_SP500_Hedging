@@ -225,7 +225,13 @@ class BaseModelCalibrator(ABC):
             )
             rmse_iv = self.objective(x0, *iv_args)
             if IV:
-                price_args = (surface.groups, surface.market_prices, surface.sigma_mkt, surface.weights, False)
+                price_args = (
+                    surface.groups,
+                    surface.market_prices,
+                    surface.sigma_mkt,
+                    surface.weights,
+                    False,
+                )
                 rmse_price = self.objective(x0, *price_args)
             else:
                 rmse_price = rmse
