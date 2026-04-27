@@ -16,9 +16,37 @@ from src.global_variables import (
 )
 
 
+DURRLEMAN_NGRID = 400
+
+
 def _n_workers():
     n = os.cpu_count() or 1
     return n if SVI_N_JOBS == -1 else min(SVI_N_JOBS, n)
+
+
+def _svi_w(k, a, b, rho, m, sigma):
+    return a + b * (rho * (k - m) + np.sqrt((k - m) ** 2 + sigma**2))
+
+
+def _svi_g(k, a, b, rho, m, sigma):
+    w = _svi_w(k, a, b, rho, m, sigma)
+    z = k - m
+    r = np.sqrt(z**2 + sigma**2)
+    wp = b * (rho + z / r)
+    wpp = b * sigma**2 / r**3
+    return (
+        (1.0 - k * wp / (2.0 * w)) ** 2 - (wp**2 / 4.0) * (1.0 / w + 0.25) + wpp / 2.0
+    )
+
+
+def _durrleman_stats(a, b, rho, m, sigma, k_data):
+    k_lo, k_hi = float(k_data.min()), float(k_data.max())
+    k_grid = np.linspace(k_lo, k_hi, DURRLEMAN_NGRID)
+    dk = (k_hi - k_lo) / (DURRLEMAN_NGRID - 1)
+    g = _svi_g(k_grid, a, b, rho, m, sigma)
+    min_g = float(np.min(g))
+    arb_width_k = float(np.sum(g < 0) * dk)
+    return min_g, arb_width_k, min_g < 0
 
 
 def _inner_solve(m, sigma, k, w):
@@ -91,8 +119,12 @@ def _nan_result():
         "m": np.nan,
         "sigma": np.nan,
         "rmse_w": np.nan,
+        "iv_rmse": np.nan,
         "success": False,
         "fun": np.nan,
+        "min_g": np.nan,
+        "arb_width_k": np.nan,
+        "has_arb": False,
     }
 
 
@@ -152,6 +184,15 @@ def _calibrate_slice(k, iv, T, seed, n_init, n_extra, agree_tol):
     a = a_tilde / T
     rmse_w = np.sqrt(sse / len(k))
 
+    iv_pred = np.sqrt(
+        np.maximum(_svi_w(k, a_tilde, c / sigma_opt, rho, m_opt, sigma_opt), 0) / T
+    )
+    iv_rmse = float(np.sqrt(np.mean((iv_pred - iv) ** 2)))
+
+    min_g, arb_width_k, has_arb = _durrleman_stats(
+        a_tilde, c / sigma_opt, rho, m_opt, sigma_opt, k
+    )
+
     return {
         "a": a,
         "b": b,
@@ -159,8 +200,12 @@ def _calibrate_slice(k, iv, T, seed, n_init, n_extra, agree_tol):
         "m": m_opt,
         "sigma": sigma_opt,
         "rmse_w": rmse_w,
+        "iv_rmse": iv_rmse,
         "success": best_res.success,
         "fun": best_res.fun,
+        "min_g": min_g,
+        "arb_width_k": arb_width_k,
+        "has_arb": has_arb,
     }
 
 
@@ -248,8 +293,10 @@ if __name__ == "__main__":
     from src.utils.market_data import load_surfaces
 
     surface_dict = load_surfaces()
-
+    # day = list(surface_dict.keys())[0]
+    # sample = dict()
+    # sample[day] = surface_dict[day]
     res = calibrate(surface_dict)
     results_df = pd.DataFrame(res)
     print(results_df)
-    results_df.to_csv("data/calibration/svi_calibration.csv", index=False)
+    results_df.to_csv("data/calibration/smile/svi_calibration.csv", index=False)
