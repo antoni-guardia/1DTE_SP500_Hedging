@@ -44,6 +44,8 @@ if __name__ == "__main__":
     import pandas as pd
 
     df = pd.read_csv("data/calibration/smile/svi_calibration.csv")
+    df = df[df["iv_rmse"] < 0.01]
+    df["date"] = pd.to_datetime(df["date"])
 
     df["level"], df["skew"], df["curv"] = svi_lsc(
         a=df["a"],
@@ -53,6 +55,9 @@ if __name__ == "__main__":
         sigma=df["sigma"],
         T=df["T"],
     )
+    df_1 = df[round(df["T"] * 365, 2) == 2]
+    df_1 = df_1.sort_values("date")
+    df_1 = df_1.set_index("date")
 
 
 # %%

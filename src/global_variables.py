@@ -40,6 +40,9 @@ SVI_RESTARTS_EXTRA = 3
 SVI_AGREE_TOL = 1e-3
 SVI_MAX_ITER = 300
 SVI_N_JOBS = -1  # -1 = all cores
+SVI_DURRLEMAN_NGRID = 2000
+SVI_EPS_BOUND = 1e-10
+SVI_PARAM_AGREE_TOL = 1e-3
 
 
 # ---------------------------------------------

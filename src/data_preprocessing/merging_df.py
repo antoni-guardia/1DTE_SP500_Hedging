@@ -88,6 +88,18 @@ def merging():
     op["option_type"] = op["cp_flag"].map({"C": "call", "P": "put"})
     op["mid_price"] = (op["best_bid"] + op["best_offer"]) / 2
 
+    vix = pd.read_csv("data/raw/df_vix.csv")
+    vix["date"] = pd.to_datetime(vix["DATE"])
+    q1 = np.percentile(vix["CLOSE"], 25)
+    q2 = np.percentile(vix["CLOSE"], 75)
+    vix["vix_cat"] = pd.cut(
+        vix["CLOSE"],
+        bins=[-np.inf, q1, q2, np.inf],
+        labels=["low", "normal", "high"],
+    )
+    vix["vix"] = vix["CLOSE"]
+    op = op.merge(vix[["date", "vix", "vix_cat"]], on=["date", "date"], how="left")
+
     # drop unnecessary columns
     drop_cols = [
         "strike_price",

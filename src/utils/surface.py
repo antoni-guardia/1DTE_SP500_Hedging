@@ -23,6 +23,9 @@ class Surface:
         self.vega = df["vega"].values
         self.k = df["k"].values
 
+        self.vix = float(df["vix"].iloc[0])
+        self.vix_cat = str(df["vix_cat"].iloc[0])
+
         self.groups = precompute_surface_groups(
             self.F, self.K, self.T, self.r, self.option_type
         )
@@ -42,4 +45,6 @@ class Surface:
             "k": self.k,
             "weights": self.weights,
             "groups": self.groups,
+            "vix": self.vix,
+            "vix_cat": self.vix_cat,
         }

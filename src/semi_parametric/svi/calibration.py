@@ -2,8 +2,10 @@ import os
 import time
 from datetime import timedelta
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from scipy.optimize import minimize
 import numpy as np
+from scipy.optimize import minimize
+from scipy.stats import qmc
+from src.semi_parametric.svi.svi import _svi_w, _durrleman_stats
 from src.global_variables import (
     SVI_SIGMA_MIN,
     SVI_SIGMA_MAX,
@@ -13,102 +15,14 @@ from src.global_variables import (
     SVI_AGREE_TOL,
     SVI_MAX_ITER,
     SVI_N_JOBS,
+    SVI_EPS_BOUND,
+    SVI_PARAM_AGREE_TOL,
 )
-
-
-DURRLEMAN_NGRID = 400
 
 
 def _n_workers():
     n = os.cpu_count() or 1
     return n if SVI_N_JOBS == -1 else min(SVI_N_JOBS, n)
-
-
-def _svi_w(k, a, b, rho, m, sigma):
-    return a + b * (rho * (k - m) + np.sqrt((k - m) ** 2 + sigma**2))
-
-
-def _svi_g(k, a, b, rho, m, sigma):
-    w = _svi_w(k, a, b, rho, m, sigma)
-    z = k - m
-    r = np.sqrt(z**2 + sigma**2)
-    wp = b * (rho + z / r)
-    wpp = b * sigma**2 / r**3
-    return (
-        (1.0 - k * wp / (2.0 * w)) ** 2 - (wp**2 / 4.0) * (1.0 / w + 0.25) + wpp / 2.0
-    )
-
-
-def _durrleman_stats(a, b, rho, m, sigma, k_data):
-    k_lo, k_hi = float(k_data.min()), float(k_data.max())
-    k_grid = np.linspace(k_lo, k_hi, DURRLEMAN_NGRID)
-    dk = (k_hi - k_lo) / (DURRLEMAN_NGRID - 1)
-    g = _svi_g(k_grid, a, b, rho, m, sigma)
-    min_g = float(np.min(g))
-    arb_width_k = float(np.sum(g < 0) * dk)
-    return min_g, arb_width_k, min_g < 0
-
-
-def _inner_solve(m, sigma, k, w):
-
-    y = (k - m) / sigma
-    X = np.column_stack([np.ones_like(y), y, np.sqrt(y * y + 1.0)])
-    XtX = X.T @ X
-    Xtw = X.T @ w
-
-    try:
-        beta_unc = np.linalg.solve(XtX, Xtw)
-    except np.linalg.LinAlgError:
-        return None, np.inf
-
-    a_tilde, d, c = beta_unc
-    w_max = float(np.max(w))
-    c_max = 4.0 * sigma
-
-    feasible = (
-        0.0 <= a_tilde <= w_max
-        and 0.0 <= c <= c_max
-        and abs(d) <= c
-        and abs(d) <= c_max - c
-    )
-
-    if feasible:
-        r = X @ beta_unc - w
-        return beta_unc, float(r @ r)
-
-    def obj(b):
-        r = X @ b - w
-        return float(r @ r)
-
-    def grad(b):
-        return 2.0 * (X.T @ (X @ b - w))
-
-    cons = [
-        {"type": "ineq", "fun": lambda b: b[0]},
-        {"type": "ineq", "fun": lambda b: w_max - b[0]},
-        {"type": "ineq", "fun": lambda b: b[2]},
-        {"type": "ineq", "fun": lambda b: c_max - b[2]},
-        {"type": "ineq", "fun": lambda b: b[2] - abs(b[1])},
-        {"type": "ineq", "fun": lambda b: (c_max - b[2]) - abs(b[1])},
-    ]
-    beta0 = np.clip(beta_unc, [0, -c_max, 0], [w_max, c_max, c_max])
-    res = minimize(
-        obj,
-        beta0,
-        jac=grad,
-        method="SLSQP",
-        constraints=cons,
-        options={"ftol": 1e-12, "maxiter": SVI_MAX_ITER},
-    )
-    return res.x, float(res.fun)
-
-
-def _outer_objective(params, k, w):
-    m0, sigma0 = params
-    if sigma0 <= 1e-5:
-        return 1e10
-    _, sse = _inner_solve(m0, sigma0, k, w)
-    return sse
 
 
 def _nan_result():
@@ -128,81 +42,194 @@ def _nan_result():
     }
 
 
-def _calibrate_slice(k, iv, T, seed, n_init, n_extra, agree_tol):
-    """Calibrate raw SVI to a single maturity slice.
-
-    Runs n_init restarts. If the two best agree within agree_tol, stops early;
-    otherwise runs n_extra additional restarts.
+def _inner_solve(m, sigma, k, w):
     """
+    Solve for (a_tilde, d, c) at fixed (m, sigma). Zeliade reduction:
+
+    Smooth, separable constraints:
+        epsilon ≤ a_tilde ≤ max(w) - ε
+        epsilon ≤ c ≤ 4sigma - epsilon
+        c ≥  d   ;   c ≥ -d
+       (4 * sigma - c) ≥  d  ;  (4 * sigma - c) ≥ -d
+
+    Arguments
+    _________
+
+    m: float
+    sigma: float
+    k: float
+    w: float
+
+    Returns
+    _______
+
+    (array, float): (parameters, sse) or (None, ∞)
+        The calibration result.
+
+    """
+    y = (k - m) / sigma
+    X = np.column_stack([np.ones_like(y), y, np.sqrt(y * y + 1.0)])
+
+    XtX = X.T @ X
+    Xtw = X.T @ w
+    try:
+        beta_unc = np.linalg.solve(XtX, Xtw)
+    except np.linalg.LinAlgError:
+        return None, np.inf
+
+    a_tilde, d, c = beta_unc
+    w_max = float(np.max(w))
+    c_max = 4.0 * sigma
+
+    feasible = (
+        SVI_EPS_BOUND <= a_tilde <= w_max - SVI_EPS_BOUND
+        and SVI_EPS_BOUND <= c <= c_max - SVI_EPS_BOUND
+        and (c - d) >= SVI_EPS_BOUND
+        and (c + d) >= SVI_EPS_BOUND
+        and (c_max - c - d) >= SVI_EPS_BOUND
+        and (c_max - c + d) >= SVI_EPS_BOUND
+    )
+
+    if feasible:
+        r = X @ beta_unc - w
+        return beta_unc, float(r @ r)
+
+    # Constrained QP via SLSQP with smooth linear constraints.
+    def obj(b):
+        r = X @ b - w
+        return float(r @ r)
+
+    def grad(b):
+        r = X @ b - w
+        return 2.0 * (X.T @ r)
+
+    cons = [
+        {"type": "ineq", "fun": lambda b: b[0] - SVI_EPS_BOUND},  # ã ≥ ε
+        {
+            "type": "ineq",
+            "fun": lambda b: w_max - b[0] - SVI_EPS_BOUND,
+        },  # ã ≤ w_max - ε
+        {"type": "ineq", "fun": lambda b: b[2] - SVI_EPS_BOUND},  # c  ≥ ε
+        {"type": "ineq", "fun": lambda b: c_max - b[2] - SVI_EPS_BOUND},  # c  ≤ 4σ - ε
+        {"type": "ineq", "fun": lambda b: b[2] - b[1] - SVI_EPS_BOUND},  # c ≥  d
+        {"type": "ineq", "fun": lambda b: b[2] + b[1] - SVI_EPS_BOUND},  # c ≥ -d
+        {
+            "type": "ineq",
+            "fun": lambda b: (c_max - b[2]) - b[1] - SVI_EPS_BOUND,
+        },  # 4σ-c ≥  d
+        {
+            "type": "ineq",
+            "fun": lambda b: (c_max - b[2]) + b[1] - SVI_EPS_BOUND,
+        },  # 4σ-c ≥ -d
+    ]
+    beta0 = np.clip(
+        beta_unc,
+        [SVI_EPS_BOUND, -c_max + SVI_EPS_BOUND, SVI_EPS_BOUND],
+        [w_max - SVI_EPS_BOUND, c_max - SVI_EPS_BOUND, c_max - SVI_EPS_BOUND],
+    )
+    res = minimize(
+        obj,
+        beta0,
+        jac=grad,
+        method="SLSQP",
+        constraints=cons,
+        options={"ftol": 1e-14, "maxiter": SVI_MAX_ITER},
+    )
+    if not res.success or not np.isfinite(res.fun):
+        return None, np.inf
+    return res.x, float(res.fun)
+
+
+def _outer_objective(params, k, w):
+    m0, sigma0 = params
+    _, sse = _inner_solve(m0, sigma0, k, w)
+    return sse if np.isfinite(sse) else 1e20
+
+
+def _seed_grid(k, n_init, rng):
+
+    m_low, m_high = float(k.min()), float(k.max())  # data range, not 2x
+    s_low, s_high = SVI_SIGMA_MIN, SVI_SIGMA_MAX
+    n_lhs = max(n_init - 1, 1)
+    lhs = qmc.LatinHypercube(d=2, seed=rng).random(n=n_lhs)
+    seeds = qmc.scale(lhs, [m_low, s_low], [m_high, s_high])
+    seeds = np.vstack([[0.5 * (m_low + m_high), 0.5 * (s_low + s_high)], seeds])
+    return seeds, (m_low, m_high, s_low, s_high)
+
+
+def _calibrate_slice(k, iv, T, seed, n_init, n_extra, agree_tol):
     rng = np.random.default_rng(seed)
     w = iv**2 * T
-    m_low, m_high = 2 * k.min(), 2 * k.max()
 
-    def _one_restart():
-        m0 = rng.uniform(m_low, m_high)
-        sigma0 = rng.uniform(SVI_SIGMA_MIN, SVI_SIGMA_MAX)
+    seeds, (m_lo, m_hi, s_lo, s_hi) = _seed_grid(k, n_init, rng)
+    bounds = [(m_lo, m_hi), (s_lo, s_hi)]
+
+    def _one_restart(seed_pt):
         try:
             res = minimize(
                 _outer_objective,
-                x0=np.array([m0, sigma0]),
+                x0=seed_pt,
                 args=(k, w),
                 method="Nelder-Mead",
-                options={"maxiter": SVI_MAX_ITER},
+                bounds=bounds,
+                options={"maxiter": SVI_MAX_ITER, "xatol": 1e-8, "fatol": 1e-12},
             )
             return res if np.isfinite(res.fun) else None
         except Exception:
             return None
 
-    restarts = [r for _ in range(n_init) if (r := _one_restart()) is not None]
+    restarts = [r for s in seeds if (r := _one_restart(s)) is not None]
+    restarts.sort(key=lambda r: r.fun)
 
-    # If fewer than 2 valid results, or the two disagree, run extra restarts
-    agreed = (
-        len(restarts) >= 2
-        and np.linalg.norm(restarts[0].x - restarts[1].x) <= agree_tol
-    )
+    agreed = False
+    if len(restarts) >= 2:
+        f1, f2 = restarts[0].fun, restarts[1].fun
+        rel_gap = abs(f2 - f1) / max(abs(f1), 1e-16)
+        dx = float(np.linalg.norm(restarts[0].x - restarts[1].x))
+        agreed = (rel_gap <= agree_tol) and (dx <= SVI_PARAM_AGREE_TOL)
+
     if not agreed:
-        restarts += [r for _ in range(n_extra) if (r := _one_restart()) is not None]
+        extra_seeds, _ = _seed_grid(k, n_extra, rng)
+        restarts += [r for s in extra_seeds if (r := _one_restart(s)) is not None]
+        restarts.sort(key=lambda r: r.fun)
 
     if not restarts:
         return _nan_result()
 
-    best_res = min(restarts, key=lambda r: r.fun)
-    m_opt, sigma_opt = best_res.x
-
+    best = restarts[0]
+    m_opt, sigma_opt = best.x
     beta, sse = _inner_solve(m_opt, sigma_opt, k, w)
     if beta is None or not np.isfinite(sse):
         return _nan_result()
 
     a_tilde, d, c = beta
-
-    if c > 1e-12:
-        b = c / (sigma_opt * T)
+    if c > SVI_EPS_BOUND:
+        b_param = c / (sigma_opt * T)
         rho = d / c
     else:
-        b, rho = 0.0, 0.0
+        b_param, rho = 0.0, 0.0
+    a_param = a_tilde / T
 
-    a = a_tilde / T
-    rmse_w = np.sqrt(sse / len(k))
+    rmse_w = float(np.sqrt(sse / len(k)))
 
-    iv_pred = np.sqrt(
-        np.maximum(_svi_w(k, a_tilde, c / sigma_opt, rho, m_opt, sigma_opt), 0) / T
-    )
+    a_T = a_param * T
+    b_T = b_param * T
+
+    iv_pred = np.sqrt(np.maximum(_svi_w(k, a_T, b_T, rho, m_opt, sigma_opt), 0.0) / T)
     iv_rmse = float(np.sqrt(np.mean((iv_pred - iv) ** 2)))
 
-    min_g, arb_width_k, has_arb = _durrleman_stats(
-        a_tilde, c / sigma_opt, rho, m_opt, sigma_opt, k
-    )
+    min_g, arb_width_k, has_arb = _durrleman_stats(a_T, b_T, rho, m_opt, sigma_opt, k)
 
     return {
-        "a": a,
-        "b": b,
+        "a": a_param,
+        "b": b_param,
         "rho": rho,
         "m": m_opt,
         "sigma": sigma_opt,
         "rmse_w": rmse_w,
         "iv_rmse": iv_rmse,
-        "success": best_res.success,
-        "fun": best_res.fun,
+        "success": True,
+        "fun": float(sse),
         "min_g": min_g,
         "arb_width_k": arb_width_k,
         "has_arb": has_arb,
@@ -210,9 +237,7 @@ def _calibrate_slice(k, iv, T, seed, n_init, n_extra, agree_tol):
 
 
 def _calibrate_day(day_args):
-    """Process all slices for one day. Runs in a worker process."""
-    date, slice_data, n_init, n_extra, agree_tol = day_args
-
+    date, slice_data, vix, vix_cat, n_init, n_extra, agree_tol = day_args
     results = []
     for T, k, iv, n_obs, slice_seed in slice_data:
         result = _calibrate_slice(k, iv, T, slice_seed, n_init, n_extra, agree_tol)
@@ -220,8 +245,9 @@ def _calibrate_day(day_args):
         result["T"] = T
         result["n_obs"] = n_obs
         result["underdetermined"] = n_obs < 5
+        result["vix"] = vix
+        result["vix_cat"] = vix_cat
         results.append(result)
-
     return date, results
 
 
@@ -237,7 +263,6 @@ def calibrate(
     dates = list(surface_dict.keys())
     day_seeds = ss.spawn(len(dates))
 
-    # Build one task per day
     tasks = []
     for (date, surface), day_ss in zip(surface_dict.items(), day_seeds):
         maturities = np.unique(surface.T)
@@ -250,7 +275,7 @@ def calibrate(
             n_obs = int(mask.sum())
             slice_seed = int(slice_ss.generate_state(1)[0])
             slice_data.append((T, k, iv, n_obs, slice_seed))
-        tasks.append((date, slice_data, n_restarts_init, n_restarts_extra, agree_tol))
+        tasks.append((date, slice_data, surface.vix, surface.vix_cat, n_restarts_init, n_restarts_extra, agree_tol))
 
     n_days = len(tasks)
     t_start = time.perf_counter()
@@ -259,7 +284,6 @@ def calibrate(
 
     with ProcessPoolExecutor(max_workers=n_workers) as pool:
         futures = {pool.submit(_calibrate_day, t): t[0] for t in tasks}
-
         for future in as_completed(futures):
             date, day_results = future.result()
             all_results.extend(day_results)
@@ -268,8 +292,23 @@ def calibrate(
             n_slices = len(day_results)
             n_underdet = sum(r["underdetermined"] for r in day_results)
             n_failed = sum(not np.isfinite(r["rmse_w"]) for r in day_results)
+
             rmse_vals = [r["rmse_w"] for r in day_results if np.isfinite(r["rmse_w"])]
             rmse_str = f"{np.median(rmse_vals):.2e}" if rmse_vals else "nan"
+            iv_rmse_vals = [
+                r["iv_rmse"] for r in day_results if np.isfinite(r["iv_rmse"])
+            ]
+            iv_rmse_str = f"{np.median(iv_rmse_vals):.2e}" if iv_rmse_vals else "nan"
+
+            n_success = sum(r["success"] for r in day_results)
+            n_arb = sum(r["has_arb"] for r in day_results if r["success"])
+            arb_frac = n_arb / n_success if n_success else 0.0
+            min_g_vals = [
+                r["min_g"]
+                for r in day_results
+                if r["success"] and np.isfinite(r["min_g"])
+            ]
+            min_g_str = f"{min(min_g_vals):.3f}" if min_g_vals else "nan"
 
             t_elapsed = time.perf_counter() - t_start
             avg_per_day = t_elapsed / n_done
@@ -278,11 +317,13 @@ def calibrate(
             print(
                 f"[SVI] {n_done}/{n_days}  {date}  "
                 f"slices={n_slices:>3d}  underdet={n_underdet:>2d}  failed={n_failed:>2d}  "
-                f"rmse_w(med)={rmse_str}  eta={eta_str}  workers={n_workers}"
+                f"arb={arb_frac:.0%}  min_g={min_g_str}  "
+                f"rmse_w(med)={rmse_str}  iv_rmse(med)={iv_rmse_str}  "
+                f"eta={eta_str}  workers={n_workers}"
             )
 
-    t_total = time.perf_counter() - t_start
-    print(f"[SVI] done in {str(timedelta(seconds=int(t_total)))}")
+    elapsed_str = str(timedelta(seconds=int(time.perf_counter() - t_start)))
+    print(f"[SVI] done in {elapsed_str}")
 
     all_results.sort(key=lambda r: (r["date"], r["T"]))
     return all_results
@@ -293,10 +334,6 @@ if __name__ == "__main__":
     from src.utils.market_data import load_surfaces
 
     surface_dict = load_surfaces()
-    # day = list(surface_dict.keys())[0]
-    # sample = dict()
-    # sample[day] = surface_dict[day]
     res = calibrate(surface_dict)
-    results_df = pd.DataFrame(res)
-    print(results_df)
-    results_df.to_csv("data/calibration/smile/svi_calibration.csv", index=False)
+    df = pd.DataFrame(res)
+    df.to_csv("data/calibration/svi_calibration.csv", index=False)

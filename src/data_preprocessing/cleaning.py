@@ -457,6 +457,8 @@ def execute_cleaning():
         "volume",
         "open_interest",
         "optionid",
+        "vix",
+        "vix_cat",
     ]
     output_cols = [c for c in output_cols if c in calibration.columns]
 
