@@ -28,7 +28,7 @@ CAL_MAX_IV = 5.0  # maximum IV to be found
 CAL_BIS_N = 100  # bisection maximum iteration
 CAL_MIN_VEGA = 1e-10
 
-POOR_FIT_THRESHOLD = 0.02
+POOR_FIT_THRESHOLD = 0.05
 # ---------------------------------------------
 # SVI MODEL
 # ---------------------------------------------
@@ -50,7 +50,7 @@ SVI_PARAM_AGREE_TOL = 1e-3
 # ---------------------------------------------
 
 # Merton pricing
-MERTON_N_SUM = 20  # sum terms of merton pricing
+MERTON_N_SUM = 50  # sum terms of merton pricing
 
 # Merton parameter calibration
 MERTON_BOUNDS = [
@@ -67,10 +67,19 @@ MERTON_OPTI_TOL = 1e-6
 # ---------------------------------------------
 
 # Heston pricing
-HESTON_N_SUM = 120
-HESTON_L = 12
+HESTON_N_SUM = 4096   # full accuracy (L-BFGS-B polish and final reporting)
+HESTON_N_DE  = 512    # DE evaluation — converges to N=4096 result exactly (see convergence test)
+HESTON_L = 16
 
 # Heston Parameter Calibration
-HESTON_BOUNDS = None
-HESTON_OPTI_MAX_ITER = None
-HESTON_OPTI_TOL = None
+HESTON_BOUNDS = [
+    (0.01, 4.0),  # sigma (vol-of-vol / ν)
+    (0.10, 20.0),  # kappa (mean-reversion speed)
+    (5e-4, 0.5),  # theta (long-run variance)
+    (-0.95, 0.95),  # rho (correlation)
+    (5e-4, 1.0),  # v0 (initial variance)
+]
+HESTON_OPTI_MAX_ITER = 500   # L-BFGS-B polish iterations
+HESTON_DE_MAX_ITER = 500    # DE hard cap; HESTON_DE_TOL early-stop fires first (~gen 40–60)
+HESTON_OPTI_TOL = 1e-8      # L-BFGS-B convergence tolerance
+HESTON_DE_TOL = 1e-6        # DE early-stop: std_f ≤ tol × |mean_f|

@@ -9,7 +9,7 @@ def summary_stats():
         .agg(
             count=("mid_price", "size"),
             avg_mid=("mid_price", "mean"),
-            avg_iv=("sigma", "mean"),
+            avg_iv=("iv_mid", "mean"),
             avg_rel_spread=("rel_spread", "mean"),
         )
         .round(4)

@@ -3,20 +3,24 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
-from src.utils.market_data import load_surfaces
+from src.utils.market_data import load_surfaces, load_vix_data
 from src.semi_parametric.svi.svi import _svi_w, _svi_g, _svi_iv
-
 
 # %%
 if __name__ == "__main__":
     calib = pd.read_csv("data/calibration/smile/svi_calibration.csv")
     calib["date"] = pd.to_datetime(calib["date"])
-    calib["T_days"] = (calib["T"] * 252).round().astype(int)
+    calib["T_days"] = (calib["T_v"] * 252).round().astype(int)
+
+    vix = load_vix_data()
+    calib = calib.merge(
+        vix[["date", "vix", "vix_cat"]], on="date", how="left"
+    )
 
     calib["maturity_cat"] = pd.cut(
-        calib["T"] * 365,
-        bins=[0, 1, 7, 30, 90, np.inf],
-        labels=["1DTE", "2-7", "8-30", "31-90", "91+"],
+        calib["T_v"] * 252,
+        bins=[0, 1, 5, 22, 65, np.inf],
+        labels=["1BDay", "2-5", "6-22", "23-65", "66+"],
         right=True,
     )
 
@@ -77,7 +81,7 @@ if __name__ == "__main__":
     mask_1dte = (calib["T_days"] <= 1) & calib["success"]
     worst = calib.loc[mask_1dte].sort_values("iv_rmse", ascending=False).iloc[0]
 
-    print(f"Worst 1DTE slice: {worst['date'].date()}, T={worst['T']:.5f}")
+    print(f"Worst 1DTE slice: {worst['date'].date()}, T_v={worst['T_v']:.5f}")
     print(f"  IV-RMSE = {worst['iv_rmse']*100:.2f}%")
     print(f"  rho = {worst['rho']:.3f}, sigma = {worst['sigma']:.4f}")
     print(f"  has_arb = {worst['has_arb']}, min_g = {worst['min_g']:.4f}")
@@ -85,13 +89,13 @@ if __name__ == "__main__":
     surfaces = load_surfaces()
     surface = surfaces[worst["date"]]
 
-    target_T = float(worst["T"])
-    T_array = np.asarray(surface.T)
+    target_T = float(worst["T_v"])
+    T_array = np.asarray(surface.T_v)
     mask = np.isclose(T_array, target_T, rtol=0, atol=1e-8)
 
     if not mask.any():
         idx = np.argmin(np.abs(T_array - target_T))
-        print(f"Exact T={target_T} not found. Available Ts: {np.unique(T_array)}")
+        print(f"Exact T_v={target_T} not found. Available T_vs: {np.unique(T_array)}")
         print(f"Nearest: {T_array[idx]}")
         raise ValueError("T mismatch — investigate before plotting.")
 
@@ -99,7 +103,7 @@ if __name__ == "__main__":
     iv_mkt = np.asarray(surface.sigma_mkt)[mask]
 
     # %%
-    T = worst["T"]
+    T = worst["T_v"]
     a, b, rho, m, sigma = worst[["a", "b", "rho", "m", "sigma"]].values
 
     k_grid = np.linspace(k_mkt.min(), k_mkt.max(), 400)
@@ -169,25 +173,25 @@ if __name__ == "__main__":
 
     # %%
     params = ["a", "b", "rho", "m", "sigma"]
+
     agg_dict = {
         **{f"{p}_mean": (p, "mean") for p in params},
         **{f"{p}_std": (p, "std") for p in params},
     }
-    svi_param_summary_rho1 = (
-        calib[calib["rho"] <= -1 + 10e-3]
-        .groupby("maturity_cat")
+    svi_param_summary_vix = (
+        calib.groupby(["maturity_cat", "vix_cat"])
         .agg(bucket_size=("maturity_cat", "size"), **agg_dict)
         .round(4)
         .reset_index()
     )
-    svi_param_summary_no_rho1 = (
-        calib[calib["rho"] > -1 + 10e-3]
-        .groupby("maturity_cat")
+    svi_param_summary = (
+        calib.groupby(["maturity_cat"])
         .agg(bucket_size=("maturity_cat", "size"), **agg_dict)
         .round(4)
         .reset_index()
     )
-    print(svi_param_summary_rho1)
-    print(svi_param_summary_no_rho1)
+    print(svi_param_summary)
+    print(svi_param_summary_vix)
+
 
 # %%

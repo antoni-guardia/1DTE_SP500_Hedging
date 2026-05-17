@@ -6,6 +6,7 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.stats import qmc
 from src.semi_parametric.svi.svi import _svi_w, _durrleman_stats
+from src.utils.calibration_utils import spread_weights
 from src.global_variables import (
     SVI_SIGMA_MIN,
     SVI_SIGMA_MAX,
@@ -42,38 +43,29 @@ def _nan_result():
     }
 
 
-def _inner_solve(m, sigma, k, w):
+def _inner_solve(m, sigma, k, w, weights):
     """
-    Solve for (a_tilde, d, c) at fixed (m, sigma). Zeliade reduction:
+    Solve for (a_tilde, d, c) at fixed (m, sigma). Zeliade weighted reduction:
 
-    Smooth, separable constraints:
+    Minimises  Σ_i weights_i · (X_i @ β − w_i)²  subject to:
         epsilon ≤ a_tilde ≤ max(w) - ε
         epsilon ≤ c ≤ 4sigma - epsilon
         c ≥  d   ;   c ≥ -d
        (4 * sigma - c) ≥  d  ;  (4 * sigma - c) ≥ -d
 
-    Arguments
-    _________
+    weights must be non-negative and sum to 1 (normalised within the slice).
 
-    m: float
-    sigma: float
-    k: float
-    w: float
-
-    Returns
-    _______
-
-    (array, float): (parameters, sse) or (None, ∞)
-        The calibration result.
-
+    Returns (parameters, weighted_sse) or (None, ∞).
     """
     y = (k - m) / sigma
     X = np.column_stack([np.ones_like(y), y, np.sqrt(y * y + 1.0)])
 
-    XtX = X.T @ X
-    Xtw = X.T @ w
+    # Weighted normal equations
+    Xw = X * weights[:, None]
+    XtWX = Xw.T @ X
+    XtWw = Xw.T @ w
     try:
-        beta_unc = np.linalg.solve(XtX, Xtw)
+        beta_unc = np.linalg.solve(XtWX, XtWw)
     except np.linalg.LinAlgError:
         return None, np.inf
 
@@ -92,16 +84,16 @@ def _inner_solve(m, sigma, k, w):
 
     if feasible:
         r = X @ beta_unc - w
-        return beta_unc, float(r @ r)
+        return beta_unc, float(np.dot(weights, r**2))
 
     # Constrained QP via SLSQP with smooth linear constraints.
     def obj(b):
         r = X @ b - w
-        return float(r @ r)
+        return float(np.dot(weights, r**2))
 
     def grad(b):
         r = X @ b - w
-        return 2.0 * (X.T @ r)
+        return 2.0 * (X.T @ (weights * r))
 
     cons = [
         {"type": "ineq", "fun": lambda b: b[0] - SVI_EPS_BOUND},  # ã ≥ ε
@@ -140,9 +132,9 @@ def _inner_solve(m, sigma, k, w):
     return res.x, float(res.fun)
 
 
-def _outer_objective(params, k, w):
+def _outer_objective(params, k, w, weights):
     m0, sigma0 = params
-    _, sse = _inner_solve(m0, sigma0, k, w)
+    _, sse = _inner_solve(m0, sigma0, k, w, weights)
     return sse if np.isfinite(sse) else 1e20
 
 
@@ -157,9 +149,10 @@ def _seed_grid(k, n_init, rng):
     return seeds, (m_low, m_high, s_low, s_high)
 
 
-def _calibrate_slice(k, iv, T, seed, n_init, n_extra, agree_tol):
+def _calibrate_slice(k, iv, T_v, iv_spread, seed, n_init, n_extra, agree_tol):
     rng = np.random.default_rng(seed)
-    w = iv**2 * T
+    w = iv**2 * T_v
+    weights = spread_weights(iv_spread)
 
     seeds, (m_lo, m_hi, s_lo, s_hi) = _seed_grid(k, n_init, rng)
     bounds = [(m_lo, m_hi), (s_lo, s_hi)]
@@ -169,7 +162,7 @@ def _calibrate_slice(k, iv, T, seed, n_init, n_extra, agree_tol):
             res = minimize(
                 _outer_objective,
                 x0=seed_pt,
-                args=(k, w),
+                args=(k, w, weights),
                 method="Nelder-Mead",
                 bounds=bounds,
                 options={"maxiter": SVI_MAX_ITER, "xatol": 1e-8, "fatol": 1e-12},
@@ -198,25 +191,27 @@ def _calibrate_slice(k, iv, T, seed, n_init, n_extra, agree_tol):
 
     best = restarts[0]
     m_opt, sigma_opt = best.x
-    beta, sse = _inner_solve(m_opt, sigma_opt, k, w)
+    beta, sse = _inner_solve(m_opt, sigma_opt, k, w, weights)
     if beta is None or not np.isfinite(sse):
         return _nan_result()
 
     a_tilde, d, c = beta
     if c > SVI_EPS_BOUND:
-        b_param = c / (sigma_opt * T)
+        b_param = c / (sigma_opt * T_v)
         rho = d / c
     else:
         b_param, rho = 0.0, 0.0
-    a_param = a_tilde / T
+    a_param = a_tilde / T_v
 
-    rmse_w = float(np.sqrt(sse / len(k)))
+    # Weighted RMSE in total-variance space
+    rmse_w = float(np.sqrt(sse))  # sse = Σ w_i*(r_i)^2, weights sum to 1
 
-    a_T = a_param * T
-    b_T = b_param * T
+    a_T = a_param * T_v
+    b_T = b_param * T_v
 
-    iv_pred = np.sqrt(np.maximum(_svi_w(k, a_T, b_T, rho, m_opt, sigma_opt), 0.0) / T)
-    iv_rmse = float(np.sqrt(np.mean((iv_pred - iv) ** 2)))
+    iv_pred = np.sqrt(np.maximum(_svi_w(k, a_T, b_T, rho, m_opt, sigma_opt), 0.0) / T_v)
+    # Weighted IV RMSE
+    iv_rmse = float(np.sqrt(np.dot(weights, (iv_pred - iv) ** 2)))
 
     min_g, arb_width_k, has_arb = _durrleman_stats(a_T, b_T, rho, m_opt, sigma_opt, k)
 
@@ -239,10 +234,10 @@ def _calibrate_slice(k, iv, T, seed, n_init, n_extra, agree_tol):
 def _calibrate_day(day_args):
     date, slice_data, vix, vix_cat, n_init, n_extra, agree_tol = day_args
     results = []
-    for T, k, iv, n_obs, slice_seed in slice_data:
-        result = _calibrate_slice(k, iv, T, slice_seed, n_init, n_extra, agree_tol)
+    for T_v, k, iv, iv_spread, n_obs, slice_seed in slice_data:
+        result = _calibrate_slice(k, iv, T_v, iv_spread, slice_seed, n_init, n_extra, agree_tol)
         result["date"] = date
-        result["T"] = T
+        result["T_v"] = T_v
         result["n_obs"] = n_obs
         result["underdetermined"] = n_obs < 5
         result["vix"] = vix
@@ -265,16 +260,17 @@ def calibrate(
 
     tasks = []
     for (date, surface), day_ss in zip(surface_dict.items(), day_seeds):
-        maturities = np.unique(surface.T)
+        maturities = np.unique(surface.T_v)
         slice_seeds = day_ss.spawn(len(maturities))
         slice_data = []
-        for T, slice_ss in zip(maturities, slice_seeds):
-            mask = surface.T == T
+        for T_v, slice_ss in zip(maturities, slice_seeds):
+            mask = surface.T_v == T_v
             k = surface.k[mask]
             iv = surface.sigma_mkt[mask]
+            iv_spread = surface.iv_spread[mask]
             n_obs = int(mask.sum())
             slice_seed = int(slice_ss.generate_state(1)[0])
-            slice_data.append((T, k, iv, n_obs, slice_seed))
+            slice_data.append((T_v, k, iv, iv_spread, n_obs, slice_seed))
         tasks.append((date, slice_data, surface.vix, surface.vix_cat, n_restarts_init, n_restarts_extra, agree_tol))
 
     n_days = len(tasks)
@@ -325,7 +321,7 @@ def calibrate(
     elapsed_str = str(timedelta(seconds=int(time.perf_counter() - t_start)))
     print(f"[SVI] done in {elapsed_str}")
 
-    all_results.sort(key=lambda r: (r["date"], r["T"]))
+    all_results.sort(key=lambda r: (r["date"], r["T_v"]))
     return all_results
 
 

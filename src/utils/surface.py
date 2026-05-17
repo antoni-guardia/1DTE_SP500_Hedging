@@ -1,6 +1,6 @@
 import pandas as pd
 import datetime as dt
-from src.utils.calibration_utils import vega_weights
+from src.utils.calibration_utils import spread_weights
 from src.utils.surface_groups import precompute_surface_groups
 
 
@@ -14,34 +14,32 @@ class Surface:
         df = df[df["date"] == self.day]
         self.F = df["F"].values
         self.K = df["K"].values
-        self.T = df["T"].values
-        self.r = df["r"].values
-        self.q = df["q"].values
+        self.T_v = df["T_v"].values
+        self.r = df["r_eff"].values
         self.option_type = df["option_type"].values
         self.market_prices = df["mid_price"].values
-        self.sigma_mkt = df["sigma"].values
-        self.vega = df["vega"].values
+        self.sigma_mkt = df["iv_mid"].values
+        self.iv_spread = df["iv_spread"].values
         self.k = df["k"].values
 
         self.vix = float(df["vix"].iloc[0])
         self.vix_cat = str(df["vix_cat"].iloc[0])
 
         self.groups = precompute_surface_groups(
-            self.F, self.K, self.T, self.r, self.option_type
+            self.F, self.K, self.T_v, self.r, self.option_type
         )
-        self.weights = vega_weights(self.vega)
+        self.weights = spread_weights(self.iv_spread)
 
     def to_dict(self):
         return {
             "day": self.day,
             "F": self.F,
             "K": self.K,
-            "T": self.T,
+            "T_v": self.T_v,
             "r": self.r,
-            "q": self.q,
             "option_type": self.option_type,
             "sigma_mkt": self.sigma_mkt,
-            "vega": self.vega,
+            "iv_spread": self.iv_spread,
             "k": self.k,
             "weights": self.weights,
             "groups": self.groups,

@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 import time
+import warnings
 import numpy as np
 from scipy.optimize import minimize
 from src.utils.calibration_utils import iv_rmse, store_calibration_result
@@ -13,10 +14,15 @@ class BaseModelCalibrator(ABC):
     and model_name.
     """
 
-    def __init__(self, bounds, max_iter, tol, poor_fit_threshold, seed):
+    def __init__(
+        self, bounds, max_iter, tol, poor_fit_threshold, seed,
+        de_max_iter=None, de_tol=None,
+    ):
         self.bounds = bounds
         self.max_iter = max_iter
+        self.de_max_iter = de_max_iter if de_max_iter is not None else max_iter
         self.tol = tol
+        self.de_tol = de_tol if de_tol is not None else tol
         self.poor_fit_threshold = poor_fit_threshold
         self.seed = seed
 
@@ -43,16 +49,36 @@ class BaseModelCalibrator(ABC):
         pass
 
     # ------------------------------------------------------------------
+    # Surface data hook (override for model-specific filters)
+    # ------------------------------------------------------------------
+
+    def _surface_data(self, surface):
+        """Return (groups, market_prices, sigma_mkt, weights) for calibration.
+
+        Override in subclasses to apply model-specific maturity or moneyness
+        filters before the data reaches the objective.
+        """
+        return (
+            surface.groups,
+            surface.market_prices,
+            surface.sigma_mkt,
+            surface.weights,
+        )
+
+    # ------------------------------------------------------------------
     # Objective functions
     # ------------------------------------------------------------------
 
     def objective(self, params, groups, market_prices, market_iv, weights, IV=False):
-        if IV:
-            model_vals = self.price_surface(params, groups, IV=True)
-            target = market_iv
-        else:
-            model_vals = self.price_surface(params, groups, IV=False)
-            target = market_prices
+        try:
+            if IV:
+                model_vals = self.price_surface(params, groups, IV=True)
+                target = market_iv
+            else:
+                model_vals = self.price_surface(params, groups, IV=False)
+                target = market_prices
+        except (ValueError, FloatingPointError):
+            return np.inf
 
         valid = np.isfinite(model_vals) & (model_vals >= 0)
         if not IV:
@@ -118,12 +144,17 @@ class BaseModelCalibrator(ABC):
         if x0 is not None:
             pop[0] = np.clip(x0, lbs, ubs)
 
-        fitness = self.objective_batch(pop, *args)
+        warn_count = 0
+
+        with warnings.catch_warnings(record=True) as _w:
+            warnings.simplefilter("always")
+            fitness = self.objective_batch(pop, *args)
+        warn_count += len(_w)
 
         F_mut = 0.8
         CR = 0.9
 
-        for gen in range(self.max_iter):
+        for gen in range(self.de_max_iter):
             a = rng.integers(P, size=P)
             b = rng.integers(P, size=P)
             c = rng.integers(P, size=P)
@@ -134,18 +165,22 @@ class BaseModelCalibrator(ABC):
             cross_mask[np.arange(P), rng.integers(n_params, size=P)] = True
             trial = np.where(cross_mask, mutant, pop)
 
-            trial_fitness = self.objective_batch(trial, *args)
+            with warnings.catch_warnings(record=True) as _w:
+                warnings.simplefilter("always")
+                trial_fitness = self.objective_batch(trial, *args)
+            warn_count += len(_w)
+
             improved = trial_fitness < fitness
             pop[improved] = trial[improved]
             fitness[improved] = trial_fitness[improved]
 
             best_f, std_f = fitness.min(), fitness.std()
             print(
-                f"  DE gen {gen + 1:3d}/{self.max_iter} — best={best_f:.5f}  std={std_f:.2e}",
+                f"  DE gen {gen + 1:3d}/{self.de_max_iter} — best={best_f:.5f}  std={std_f:.2e}  warns={warn_count}",
                 end="\r",
                 flush=True,
             )
-            if std_f <= self.tol * (abs(fitness.mean()) + 1e-12):
+            if std_f <= self.de_tol * (abs(fitness.mean()) + 1e-12):
                 break
 
         print(flush=True)
@@ -156,39 +191,65 @@ class BaseModelCalibrator(ABC):
     # Day-level calibration
     # ------------------------------------------------------------------
 
-    def calibrate_day(self, args, x0):
+    def calibrate_day(self, args, x0, force_de=False):
         """
         Calibrate for a single day.
 
         Runs L-BFGS-B from x0 first (warm start); falls back to the batched
-        DE if x0 is None or the local fit exceeds poor_fit_threshold.
+        DE if x0 is None, the local fit exceeds poor_fit_threshold, or
+        force_de is True (e.g., on a VIX regime change).
+
+        Returns
+        -------
+        params : np.ndarray
+        rmse : float
+        de_info : dict
+            de_triggered (bool), de_reason (str), warm_rmse (float)
         """
+        de_triggered = False
+        de_reason = "none"
+        warm_rmse = float("nan")
         rmse = np.inf
 
-        if x0 is not None:
-            res = minimize(
-                self.objective,
-                x0,
-                args=args,
-                method="L-BFGS-B",
-                bounds=self.bounds,
-                options={"maxiter": self.max_iter, "ftol": self.tol},
-            )
-            rmse = res.fun
+        if x0 is not None and not force_de:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                res = minimize(
+                    self.objective,
+                    x0,
+                    args=args,
+                    method="L-BFGS-B",
+                    bounds=self.bounds,
+                    options={"maxiter": self.max_iter, "ftol": self.tol},
+                )
+            warm_rmse = float(res.fun)
+            rmse = warm_rmse
             x0 = res.x
 
-        if x0 is None or rmse > self.poor_fit_threshold:
+        if force_de or x0 is None or rmse > self.poor_fit_threshold:
+            de_triggered = True
+            if x0 is None:
+                de_reason = "cold_start"
+            elif force_de:
+                de_reason = "vix_regime"
+            else:
+                de_reason = "poor_fit"
             de_x, de_rmse = self._de_batch(args, x0=x0)
             if x0 is None or de_rmse < rmse:
                 x0, rmse = de_x, de_rmse
 
-        return x0, rmse
+        de_info = {
+            "de_triggered": de_triggered,
+            "de_reason": de_reason,
+            "warm_rmse": warm_rmse,
+        }
+        return x0, rmse, de_info
 
     # ------------------------------------------------------------------
     # Full dataset calibration
     # ------------------------------------------------------------------
 
-    def calibrate(self, surface_dict, IV=False):
+    def calibrate(self, surface_dict, IV=True):
         """
         Calibrate day-by-day over the full surface dictionary.
 
@@ -201,40 +262,34 @@ class BaseModelCalibrator(ABC):
         """
         results = []
         x0 = None
+        prev_vix_cat = None
+
         dates = sorted(surface_dict.keys())
         n_total = len(dates)
         t_start = time.perf_counter()
 
         for i, date in enumerate(dates):
             surface = surface_dict[date]
-            args = (
-                surface.groups,
-                surface.market_prices,
-                surface.sigma_mkt,
-                surface.weights,
-                IV,
-            )
-            x0, rmse = self.calibrate_day(args, x0)
+            vix_cat = getattr(surface, "vix_cat", None)
+            force_de = prev_vix_cat is not None and vix_cat != prev_vix_cat
+            prev_vix_cat = vix_cat
 
-            iv_args = (
-                surface.groups,
-                surface.market_prices,
-                surface.sigma_mkt,
-                surface.weights,
-                True,
-            )
-            rmse_iv = self.objective(x0, *iv_args)
-            if IV:
-                price_args = (
-                    surface.groups,
-                    surface.market_prices,
-                    surface.sigma_mkt,
-                    surface.weights,
-                    False,
-                )
-                rmse_price = self.objective(x0, *price_args)
-            else:
-                rmse_price = rmse
+            groups, market_prices, sigma_mkt, weights = self._surface_data(surface)
+            args = (groups, market_prices, sigma_mkt, weights, IV)
+            t_day = time.perf_counter()
+            x0, rmse, de_info = self.calibrate_day(args, x0, force_de=force_de)
+            wall_sec = time.perf_counter() - t_day
+
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                iv_args = (groups, market_prices, sigma_mkt, weights, True)
+                rmse_iv = self.objective(x0, *iv_args)
+                if IV:
+                    rmse_price = self.objective(
+                        x0, groups, market_prices, sigma_mkt, weights, False
+                    )
+                else:
+                    rmse_price = rmse
 
             results.append(
                 store_calibration_result(
@@ -243,6 +298,10 @@ class BaseModelCalibrator(ABC):
                     rmse_price=rmse_price,
                     rmse_iv=rmse_iv,
                     model_name=self.model_name(),
+                    de_triggered=de_info["de_triggered"],
+                    de_reason=de_info["de_reason"],
+                    warm_rmse=de_info["warm_rmse"],
+                    wall_sec=wall_sec,
                 )
             )
 
@@ -251,9 +310,11 @@ class BaseModelCalibrator(ABC):
             elapsed = time.perf_counter() - t_start
             eta = (elapsed / n_done) * (n_total - n_done)
             eta_min, eta_sec = divmod(int(eta), 60)
+            regime_flag = "  [VIX regime change → DE]" if force_de else ""
             print(
                 f"[{self.model_name()}] {n_done}/{n_total} ({pct:.1f}%) — "
-                f"rmse_price={rmse_price:.4f}  rmse_iv={rmse_iv:.4f} — ETA {eta_min}m{eta_sec:02d}s",
+                f"rmse_price={rmse_price:.4f}  rmse_iv={rmse_iv:.4f} — ETA {eta_min}m{eta_sec:02d}s"
+                + regime_flag,
                 flush=True,
             )
 

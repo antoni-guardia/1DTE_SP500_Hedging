@@ -1,19 +1,9 @@
 # %%
 import pandas as pd
 import numpy as np
-from src.stochastic_models.black_scholes.peter_jackel_iv_inverter import (
-    peter_jackel_iv_inverter_vec as iv_from_price_vec,
-)
-from src.stochastic_models.black_scholes.pricer import bs_vega
+
 
 # %%
-
-
-_FSYNTH_FAILURES = {
-    "no_common_strikes": 0,
-    "bad_prices": 0,
-    "missing_inputs": 0,
-}
 
 
 def _log_day_drops(dates_before, dates_after, dte1_before, dte1_after):
@@ -29,81 +19,6 @@ def _log_day_drops(dates_before, dates_after, dte1_before, dte1_after):
         print(f"      - {d.date()}{mark}")
     for d in dropped_1dte_only:
         print(f"      - {d.date()}  [1DTE contracts lost, day survives]")
-
-
-def compute_synthetic_forward(group):
-    """
-    F via ATM put-call parity at the strike closest to the q=0
-    forward prior. Returns NaN on failure.
-    """
-    _nan = pd.Series({"F": np.nan})
-
-    if group.empty:
-        return _nan
-
-    T = group["T"].iloc[0]
-    r = group["r"].iloc[0]
-    S0 = group["S"].iloc[0]
-    if np.isnan(T) or T <= 0 or np.isnan(r) or np.isnan(S0) or S0 <= 0:
-        _FSYNTH_FAILURES["missing_inputs"] += 1
-        return _nan
-
-    calls = group[group["option_type"] == "call"]
-    puts = group[group["option_type"] == "put"]
-    if calls.empty or puts.empty:
-        _FSYNTH_FAILURES["no_common_strikes"] += 1
-        return _nan
-
-    common_strikes = np.intersect1d(calls["K"].values, puts["K"].values)
-    if len(common_strikes) == 0:
-        _FSYNTH_FAILURES["no_common_strikes"] += 1
-        return _nan
-
-    f_approx = S0 * np.exp(r * T)
-    K_star = common_strikes[np.argmin(np.abs(common_strikes - f_approx))]
-
-    C_star = calls.loc[calls["K"] == K_star, "mid_price"].values
-    P_star = puts.loc[puts["K"] == K_star, "mid_price"].values
-    if len(C_star) == 0 or len(P_star) == 0:
-        _FSYNTH_FAILURES["bad_prices"] += 1
-        return _nan
-
-    C_star, P_star = C_star[0], P_star[0]
-    if not (np.isfinite(C_star) and np.isfinite(P_star)):
-        _FSYNTH_FAILURES["bad_prices"] += 1
-        return _nan
-
-    F = K_star + (C_star - P_star) * np.exp(r * T)
-    if not np.isfinite(F) or F <= 0:
-        _FSYNTH_FAILURES["bad_prices"] += 1
-        return _nan
-
-    return pd.Series({"F": F})
-
-
-def compute_daily_q(daily_group, target_dte=30, min_dte=14, max_dte=60):
-    """
-    One q per date, estimated from the maturity closest to target_dte.
-    Short maturities are avoided because 1/T amplifies parity noise into q.
-    """
-    valid = daily_group.dropna(subset=["F"])
-    if valid.empty:
-        return np.nan
-
-    dte = valid["T"].values * 365.0
-    mask = (dte >= min_dte) & (dte <= max_dte)
-    if not mask.any():
-        return np.nan
-
-    candidates = valid.loc[mask].copy()
-    candidates["_dist"] = np.abs(candidates["T"].values * 365.0 - target_dte)
-    row = candidates.loc[candidates["_dist"].idxmin()]
-
-    F, S0, r, T = row["F"], row["S"], row["r"], row["T"]
-    if S0 <= 0 or T <= 0 or not np.isfinite(F) or F <= 0:
-        return np.nan
-
-    return r - np.log(F / S0) / T
 
 
 def load_data(path="data/merged/spx_options.parquet"):
@@ -143,7 +58,7 @@ def apply_basic_filters(op):
     _log_day_drops(d0, d, d1_0, d1)
     n_before, d0, d1_0 = len(op), d, d1
 
-    op = op[op["r"].notna()].copy()
+    op = op[op["r_eff"].notna()].copy()
     d, d1 = _snap(op)
     print(
         f"  After rf_rate filter:        {len(op):>10,}  (dropped {n_before - len(op):,})"
@@ -170,135 +85,6 @@ def apply_basic_filters(op):
     return op
 
 
-def compute_forwards(op):
-    """
-    Step 1: F per (date, exdate) via ATM parity.
-    Step 2: q per date, from the maturity closest to 30DTE.
-    Broadcast both back to the row-level frame.
-    """
-    n_before = len(op)
-
-    # ---- F ----
-    fwd_map = (
-        op.groupby(["date", "exdate"])
-        .apply(compute_synthetic_forward, include_groups=False)
-        .reset_index()
-    )
-    n_fsynth_failed = fwd_map["F"].isna().sum()
-    if n_fsynth_failed > 0:
-        print(
-            f"  WARNING: {n_fsynth_failed:,} (date, exdate) groups dropped — F failed"
-        )
-        total = sum(_FSYNTH_FAILURES.values())
-        if total > 0:
-            print(f"    F failure breakdown ({total:,} total):")
-            for cat, cnt in _FSYNTH_FAILURES.items():
-                if cnt > 0:
-                    print(f"      {cat:>20s}: {cnt:>6,}  ({cnt/total:.1%})")
-    fwd_map = fwd_map.dropna(subset=["F"])
-
-    # ---- q per date (needs S and r per group → merge them in temporarily) ----
-    meta = (
-        op.groupby(["date", "exdate"])
-        .agg(S=("S", "first"), r=("r", "first"), T=("T", "first"))
-        .reset_index()
-    )
-    fwd_meta = fwd_map.merge(meta, on=["date", "exdate"], how="left")
-
-    q_by_date = (
-        fwd_meta.groupby("date")
-        .apply(compute_daily_q, include_groups=False)
-        .rename("q")
-        .reset_index()
-    )
-    n_q_failed = q_by_date["q"].isna().sum()
-    if n_q_failed > 0:
-        print(
-            f"  WARNING: {n_q_failed:,} dates dropped — no maturity in [14, 60] DTE for q"
-        )
-    q_by_date = q_by_date.dropna(subset=["q"])
-
-    def _snap(op):
-        return set(op["date"].unique()), set(op.loc[op["dte"] == 1, "date"].unique())
-
-    # ---- merge both back ----
-    d0, d1_0 = _snap(op)
-    op = op.merge(fwd_map[["date", "exdate", "F"]], on=["date", "exdate"], how="inner")
-    d, d1 = _snap(op)
-    print(
-        f"  After forward filter:        {len(op):>10,}  (dropped {n_before - len(op):,})"
-    )
-    _log_day_drops(d0, d, d1_0, d1)
-    n_before_iv, d0, d1_0 = len(op), d, d1
-
-    sigma_vals, below_intrinsic = iv_from_price_vec(
-        prices=op["mid_price"].values,
-        F=op["F"].values,
-        K=op["K"].values,
-        r=op["r"].values,
-        T=op["T"].values,
-        option_types=op["option_type"],
-    )
-    op["sigma"] = sigma_vals
-
-    moneyness_bucket = pd.cut(
-        op["K"].values / op["F"].values,
-        bins=[0, 0.95, 0.98, 1.02, 1.05, np.inf],
-        labels=["deep_otm_put", "otm_put", "atm", "otm_call", "deep_otm_call"],
-        right=True,
-    )
-    print(f"  Price ≤ intrinsic:           {below_intrinsic.mean():.3%} of options")
-    print(
-        pd.Series(below_intrinsic, dtype=float)
-        .groupby(moneyness_bucket)
-        .mean()
-        .rename("below_intrinsic_rate")
-        .to_string()
-    )
-
-    op = op[op["sigma"].notna() & (op["sigma"] > 0)].copy()
-    d, d1 = _snap(op)
-    print(
-        f"  After IV inversion:          {len(op):>10,}  (dropped {n_before_iv - len(op):,}"
-        f", of which {int(below_intrinsic.sum()):,} price ≤ intrinsic)"
-    )
-    _log_day_drops(d0, d, d1_0, d1)
-    d0, d1_0 = d, d1
-
-    op = op.merge(q_by_date, on="date", how="inner")
-    d, d1 = _snap(op)
-    print(
-        f"  After forward + q:           {len(op):>10,}  (dropped {n_before - len(op):,})"
-    )
-    _log_day_drops(d0, d, d1_0, d1)
-
-    op["k"] = np.log(op["K"] / op["F"])
-    return op
-
-
-def filter_q(op, q_low=-0.01, q_high=0.05):
-    """
-    Filter dates (not rows) where q is implausible for SPX.
-    Typical SPX q ~ 1-2%. Anything outside [-1%, 5%] is a data problem.
-    """
-    n_before = len(op)
-    d0 = set(op["date"].unique())
-    d1_0 = set(op.loc[op["dte"] == 1, "date"].unique())
-    bad_dates = op.loc[(op["q"] < q_low) | (op["q"] > q_high), "date"].unique()
-    if len(bad_dates) > 0:
-        print(
-            f"  WARNING: {len(bad_dates):,} dates with q outside [{q_low:.2%}, {q_high:.2%}]"
-        )
-    op = op[~op["date"].isin(bad_dates)].copy()
-    print(
-        f"  After q filter:              {len(op):>10,}  (dropped {n_before - len(op):,})"
-    )
-    _log_day_drops(
-        d0, set(op["date"].unique()), d1_0, set(op.loc[op["dte"] == 1, "date"].unique())
-    )
-    return op
-
-
 def filter_otm(op):
     n_before = len(op)
     d0 = set(op["date"].unique())
@@ -321,7 +107,7 @@ def filter_intrinsic(op):
     n_before = len(op)
     d0 = set(op["date"].unique())
     d1_0 = set(op.loc[op["dte"] == 1, "date"].unique())
-    df = np.exp(-op["r"] * op["T"])
+    df = np.exp(-op["r_eff"] * op["T_v"])
     call_violation = (op["option_type"] == "call") & (op["mid_price"] > op["F"] * df)
     put_violation = (op["option_type"] == "put") & (op["mid_price"] > op["K"] * df)
     op = op[~(call_violation | put_violation)].copy()
@@ -335,22 +121,14 @@ def filter_intrinsic(op):
 
 
 def compute_features(op):
-    # Total implied variance w = sigma^2 * T  (SSVI notation)
-    op["w"] = op["sigma"] ** 2 * op["T"]
-
-    # BS vega
-    valid = (op["T"] > 0) & (op["sigma"] > 0)
-    op["vega"] = 0.0
-    op.loc[valid, "vega"] = bs_vega(
-        op.loc[valid, "F"].values,
-        op.loc[valid, "K"].values,
-        op.loc[valid, "T"].values,
-        op.loc[valid, "sigma"].values,
-        op.loc[valid, "r"].values,
-    )
-
-    # BCC97 moneyness buckets (S/K in the paper → equivalent K/F breakpoints)
+    # Log-moneyness and K/F ratio
+    op["k"] = np.log(op["K"] / op["F"])
     op["KF"] = op["K"] / op["F"]
+
+    # Total implied variance w = iv_mid^2 * T_v  (SSVI notation)
+    op["w"] = op["iv_mid"] ** 2 * op["T_v"]
+
+    # Moneyness buckets (K/F breakpoints matching BCC97 S/K convention)
     op["moneyness_cat"] = pd.cut(
         op["KF"],
         bins=[0, 0.95, 0.98, 1.02, 1.05, np.inf],
@@ -403,52 +181,51 @@ def print_diagnostics(op, calibration, hedge, n_raw):
         print(f"    K/F range: [{hedge['KF'].min():.4f}, {hedge['KF'].max():.4f}]")
         print(f"    k range:   [{hedge['k'].min():.4f}, {hedge['k'].max():.4f}]")
         print(
-            f"    sigma range: [{hedge['sigma'].min():.4f}, {hedge['sigma'].max():.4f}]"
+            f"    iv_mid range: [{hedge['iv_mid'].min():.4f}, {hedge['iv_mid'].max():.4f}]"
         )
-        print(f"    S range:   [{hedge['S'].min():.1f}, {hedge['S'].max():.1f}]")
         print(f"\n    Moneyness distribution:")
         for cat, count in hedge["moneyness_cat"].value_counts().sort_index().items():
             print(f"      {cat:>15s}: {count:>6,}  ({count/len(hedge):.1%})")
 
-    q_by_date = op.drop_duplicates("date")["q"].dropna()
-    print(f"\n  Implied dividend yield q ({len(q_by_date):,} dates):")
-    if len(q_by_date) > 0:
-        print(f"    Mean:         {q_by_date.mean():.4%}")
-        print(f"    Median:       {q_by_date.median():.4%}")
+    iv_by_date = op.groupby("date")["iv_mid"].median()
+    print(f"\n  Median iv_mid by date ({len(iv_by_date):,} dates):")
+    if len(iv_by_date) > 0:
+        print(f"    Mean:         {iv_by_date.mean():.4f}")
+        print(f"    Median:       {iv_by_date.median():.4f}")
         print(
-            f"    5th–95th:     [{q_by_date.quantile(0.05):.4%}, {q_by_date.quantile(0.95):.4%}]"
+            f"    5th–95th:     [{iv_by_date.quantile(0.05):.4f}, {iv_by_date.quantile(0.95):.4f}]"
         )
 
 
 def execute_cleaning():
     op, n_raw = load_data("data/merged/spx_options.parquet")
     op = apply_basic_filters(op)
-    op = compute_forwards(op)
+    op = compute_features(op)   # adds k, KF, w, moneyness_cat, dte_bucket
     op = filter_otm(op)
     op = filter_intrinsic(op)
-    op = compute_features(op)
 
     calibration, hedge = split_datasets(op)
     print_diagnostics(op, calibration, hedge, n_raw)
 
     output_cols = [
-        "secid",
         "date",
         "exdate",
-        "option_type",
-        "K",
-        "S",
-        "F",
-        "r",
-        "q",
-        "T",
         "dte",
         "dte_bucket",
-        "sigma",
+        "option_type",
+        "K",
+        "F",
+        "T_d",
+        "T_v",
+        "r_OM",
+        "r_eff",
+        "iv_mid",
+        "iv_bid",
+        "iv_ask",
+        "iv_spread",
         "k",
         "KF",
         "w",
-        "vega",
         "mid_price",
         "best_bid",
         "best_offer",
@@ -456,7 +233,6 @@ def execute_cleaning():
         "moneyness_cat",
         "volume",
         "open_interest",
-        "optionid",
         "vix",
         "vix_cat",
     ]

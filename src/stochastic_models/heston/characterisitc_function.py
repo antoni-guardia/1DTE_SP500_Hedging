@@ -10,7 +10,7 @@ def sv_cf(u, F, K, T, v0, kappa, theta, sigma, rho):
     u : complex or np.ndarray
         Fourier variable
     F : float
-        Forward price F = S * exp(r * T)
+        Forward price F = S * exp((r - q) * T)
     K : float
         Strike price
     T : float

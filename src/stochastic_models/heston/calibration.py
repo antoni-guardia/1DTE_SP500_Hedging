@@ -10,7 +10,11 @@ from src.global_variables import (
     POOR_FIT_THRESHOLD,
     HESTON_BOUNDS,
     HESTON_OPTI_MAX_ITER,
+    HESTON_DE_MAX_ITER,
     HESTON_OPTI_TOL,
+    HESTON_DE_TOL,
+    HESTON_N_SUM,
+    HESTON_N_DE,
 )
 
 
@@ -23,7 +27,11 @@ class HestonCalibrator(BaseModelCalibrator):
             tol=HESTON_OPTI_TOL,
             poor_fit_threshold=POOR_FIT_THRESHOLD,
             seed=N_SEED,
+            de_max_iter=HESTON_DE_MAX_ITER,
+            de_tol=HESTON_DE_TOL,
         )
+        self.n_sum = HESTON_N_SUM  # used by price_surface / L-BFGS-B polish
+        self.n_de  = HESTON_N_DE   # used only during DE candidate evaluation
 
     def model_name(self):
         """
@@ -45,7 +53,7 @@ class HestonCalibrator(BaseModelCalibrator):
 
     def price_surface(self, params, groups, IV=False):
         sigma, kappa, theta, rho, v0 = params
-        prices = sv_pricer_surface(groups, sigma, kappa, theta, rho, v0)
+        prices = sv_pricer_surface(groups, sigma, kappa, theta, rho, v0, N=self.n_sum)
 
         if IV:
             ivs = np.full_like(prices, np.nan)
@@ -71,7 +79,10 @@ class HestonCalibrator(BaseModelCalibrator):
         prices_batch = np.full((P, total_size), np.nan)
 
         for p, params in enumerate(params_batch):
-            prices_batch[p] = self.price_surface(params, groups, IV=False)
+            try:
+                prices_batch[p] = self.price_surface(params, groups, IV=False)
+            except (ValueError, FloatingPointError):
+                pass  # leave as nan; objective_batch handles via valid mask
 
         if not IV:
             return prices_batch
@@ -97,3 +108,10 @@ class HestonCalibrator(BaseModelCalibrator):
             np.tile(types_all, P),
         )
         return ivs_flat.reshape(P, total_size)
+
+    def _de_batch(self, args, x0=None):
+        self.n_sum = self.n_de
+        try:
+            return super()._de_batch(args, x0=x0)
+        finally:
+            self.n_sum = HESTON_N_SUM

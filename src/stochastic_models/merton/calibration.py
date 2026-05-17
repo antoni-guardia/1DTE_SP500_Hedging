@@ -113,17 +113,3 @@ class MertonCalibrator(BaseModelCalibrator):
             np.tile(types_all, P),
         )
         return ivs_flat.reshape(P, total_size)
-
-
-if __name__ == "__main__":
-    import pandas as pd
-    from src.utils.market_data import load_surfaces
-
-    surface_dict = load_surfaces()
-
-    calibrator = MertonCalibrator()
-    results = calibrator.calibrate(surface_dict)
-
-    results_df = pd.DataFrame(results)
-    print(results_df)
-    results_df.to_csv("data/calibration/merton_calibration.csv", index=False)

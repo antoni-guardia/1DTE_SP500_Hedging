@@ -1,4 +1,5 @@
 import pandas as pd
+import numpy as np
 from src.global_variables import DATE_INIT, DATE_END, DATE_INIT_SS, DATE_END_SS
 import pickle as pkl
 
@@ -143,7 +144,7 @@ def load_surface(date, df):
 
     Returns
     _______
-    array: (S, K, T, sigma_mkt, vega, option_type, F, r)
+    array: (K, T_v, iv_mid, option_type, F, r_eff)
         returns the slice for that date as arrays ready for optimization.
 
     """
@@ -152,34 +153,46 @@ def load_surface(date, df):
 
     slice_ = df[df["date"] == date]
     return (
-        slice_["S"].values,
         slice_["K"].values,
-        slice_["T"].values,
-        slice_["sigma"].values,
-        slice_["vega"].values,
+        slice_["T_v"].values,
+        slice_["iv_mid"].values,
         slice_["option_type"].values,
         slice_["F"].values,
-        slice_["r"].values,
-        slice_["q"].values,
+        slice_["r_eff"].values,
     )
 
 
 def load_surfaces(path="data/surfaces/surface_dict.pkl"):
-    """
-    Given a dataframe returns all the unique dates
-
-    Parameters
-    __________
-
-    path: str
-
-    Returns
-    _______
-
-    dict[Surfaces]
-
-    """
-    surface_dict = None
+    """Load a pre-built surface dict from a pickle file."""
     with open(path, "rb") as f:
-        surface_dict = pkl.load(f)
-    return surface_dict
+        return pkl.load(f)
+
+
+def load_surfaces_dte7():
+    """Load the surface dict filtered to dte ≤ 7."""
+    return load_surfaces("data/surfaces/surface_dict_dte7.pkl")
+
+
+def load_surfaces_dte30():
+    """Load the surface dict filtered to dte ≤ 30."""
+    return load_surfaces("data/surfaces/surface_dict_dte30.pkl")
+
+
+def load_surfaces_dte90():
+    """Load the surface dict filtered to dte ≤ 90."""
+    return load_surfaces("data/surfaces/surface_dict_dte90.pkl")
+
+
+def load_vix_data():
+    vix = pd.read_csv("data/raw/df_vix.csv")
+    vix["date"] = pd.to_datetime(vix["DATE"])
+    q1 = np.percentile(vix["CLOSE"], 25)
+    q2 = np.percentile(vix["CLOSE"], 75)
+    vix["vix_cat"] = pd.cut(
+        vix["CLOSE"],
+        bins=[-np.inf, q1, q2, np.inf],
+        labels=["low", "normal", "high"],
+    )
+    vix["vix"] = vix["CLOSE"]
+
+    return vix
