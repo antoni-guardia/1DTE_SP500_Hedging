@@ -34,7 +34,7 @@ def bs_price(F, K, T, r, sigma, option_type):
     Parameters
     ----------
     F : float or np.ndarray
-        Forward price  F = S · exp((r − q) · T).
+        Forward price.
     K : float
         Strike price.
     T : float
@@ -49,7 +49,7 @@ def bs_price(F, K, T, r, sigma, option_type):
     Returns
     -------
     float or np.ndarray
-        Option price  =  e^{−rT} · (F · N(d1) − K · N(d2))  for a call.
+        Option price for a call.
     """
     if T <= 0:
         if option_type == "call":
@@ -74,7 +74,7 @@ def bs_price(F, K, T, r, sigma, option_type):
 
 def bs_forward_delta(F, K, T, r, sigma, option_type):
     """
-    Black-Scholes forward delta  ∂C/∂F  in forward-price parametrization.
+    Black-Scholes forward delta   in forward-price parametrization.
 
     Parameters
     ----------
@@ -94,7 +94,7 @@ def bs_forward_delta(F, K, T, r, sigma, option_type):
     Returns
     -------
     float or np.ndarray
-        Forward delta  =  e^{−rT} · N(d1)  for a call.
+        Forward delta.
     """
     if T <= 0:
         if option_type == "call":
@@ -119,7 +119,7 @@ def bs_forward_delta(F, K, T, r, sigma, option_type):
 
 def bs_vega(F, K, T, r, sigma):
     """
-    Black-Scholes vega  ∂C/∂σ  in forward-price parametrization.
+    Black-Scholes vega  in forward-price parametrization.
 
     Parameters
     ----------
@@ -137,7 +137,7 @@ def bs_vega(F, K, T, r, sigma):
     Returns
     -------
     float or np.ndarray
-        Vega  =  F · e^{−rT} · φ(d1) · √T.
+        Vega.
     """
     T_arr = np.asarray(T, dtype=float)
     if T_arr.ndim == 0:

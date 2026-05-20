@@ -1,5 +1,5 @@
 import numpy as np
-from src.utils.abstract_callibration import BaseModelCalibrator
+from src.utils.abstract_calibration import BaseModelCalibrator
 from src.stochastic_models.merton.pricer import (
     jd_pricer_surface,
     jd_pricer_surface_batch,

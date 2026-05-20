@@ -1,8 +1,7 @@
 import numpy as np
 import pytest
 
-from src.stochastic_models.heston.characterisitc_function import sv_cf
-
+from stochastic_models.heston.characteristic_function import sv_cf
 
 # ----------------------------------------------------------------------
 # Tolerances

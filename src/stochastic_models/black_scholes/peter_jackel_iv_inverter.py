@@ -52,8 +52,9 @@ def peter_jackel_iv_inverter_vec(prices, F, K, T, r, option_types):
     -------
     ivs : np.ndarray
         Implied volatilities; NaN where inversion failed.
+
     below_intrinsic : np.ndarray[bool]
-        Mask of entries where price <= intrinsic (no time value).
+        Vector Bools, True if value is inferior to intrinsic price.
     """
     prices = np.asarray(prices, dtype=float)
     F = np.asarray(F, dtype=float)

@@ -132,7 +132,7 @@ def _jd_core_dual(
     -------
     price : np.ndarray
     fwd_delta : np.ndarray
-        Forward delta  ∂C/∂F = e^{−rT} · Σ_n w_n · N(d1_n).
+        Forward delta.
     """
     if T <= 0:
         p, d = bs_price_and_forward_delta(F, K, 0.0, r, sigma, option_type)
@@ -157,17 +157,9 @@ def _jd_core_dual(
 
     price = bs_prices @ w_n
 
-    # ∂C/∂F = Σ_n w_n · (∂BS_n/∂F_n) · (∂F_n/∂F)
-    #        = Σ_n w_n · e^{−r_n·T}·N(d1_n) · e^{(r_n−r)·T}
-    #        = e^{−rT} · Σ_n w_n · N(d1_n)
     fwd_delta = (bs_fwd_deltas * F_n_adjust[None, :]) @ w_n
 
     return price, fwd_delta
-
-
-# ============================================================
-# PUBLIC PRICER API
-# ============================================================
 
 
 def jd_pricer(
@@ -183,7 +175,7 @@ def jd_pricer(
     N=MERTON_N_SUM,
 ):
     """
-    Merton jump-diffusion price for a European option.
+    Merton JD price for a European option.
 
     Parameters
     ----------
@@ -233,7 +225,7 @@ def jd_forward_delta(
     N=MERTON_N_SUM,
 ):
     """
-    Merton jump-diffusion forward delta  ∂C/∂F.
+    Merton JD forward delta.
 
     Parameters
     ----------
@@ -404,7 +396,6 @@ def jd_pricer_surface_batch(groups, params_batch, N=MERTON_N_SUM):
             results[:, g.idx] = np.broadcast_to(payoff[None, :], (P, len(K_arr)))
             continue
 
-        # Per-candidate Poisson sum parameters — shapes (P, N+1)
         r_n = (g.r_val - lambda_arr * mu_arr)[:, None] + (
             np.log1p(mu_arr)[:, None] * n[None, :] / g.t_val
         )
@@ -413,10 +404,9 @@ def jd_pricer_surface_batch(groups, params_batch, N=MERTON_N_SUM):
         )
         w_n = poisson.pmf(n[None, :], (lambda_arr * (1.0 + mu_arr) * g.t_val)[:, None])
 
-        # F_n[p, m, k] = F[m] * exp((r_n[p,k] - r) * T)  →  (P, M, N+1)
         F_n = F_arr[None, :, None] * np.exp((r_n - g.r_val) * g.t_val)[:, None, :]
 
-        # BS price (P, M, N+1) then contract over k
+        # BS price
         prices_3d = bs_price(
             F_n,
             K_arr[None, :, None],

@@ -10,13 +10,19 @@ class BaseModelCalibrator(ABC):
     """
     Abstract base class for option surface calibrators.
 
-    Subclasses must implement price_surface, price_surface_batch, param_dict,
-    and model_name.
+    Subclasses must implement:
+        price_surface, price_surface_batch, param_dict and model_name.
     """
 
     def __init__(
-        self, bounds, max_iter, tol, poor_fit_threshold, seed,
-        de_max_iter=None, de_tol=None,
+        self,
+        bounds,
+        max_iter,
+        tol,
+        poor_fit_threshold,
+        seed,
+        de_max_iter=None,
+        de_tol=None,
     ):
         self.bounds = bounds
         self.max_iter = max_iter
@@ -31,12 +37,12 @@ class BaseModelCalibrator(ABC):
     # ------------------------------------------------------------------
 
     @abstractmethod
-    def price_surface(self, params, groups, IV=False):
+    def price_surface(self, params, groups, IV=True):
         """Return (n_options,) model prices (IV=False) or IVs (IV=True)."""
         pass
 
     @abstractmethod
-    def price_surface_batch(self, params_batch, groups, IV=False):
+    def price_surface_batch(self, params_batch, groups, IV=True):
         """Return (P, n_options) model prices (IV=False) or IVs (IV=True)."""
         pass
 
@@ -53,11 +59,7 @@ class BaseModelCalibrator(ABC):
     # ------------------------------------------------------------------
 
     def _surface_data(self, surface):
-        """Return (groups, market_prices, sigma_mkt, weights) for calibration.
-
-        Override in subclasses to apply model-specific maturity or moneyness
-        filters before the data reaches the objective.
-        """
+        """Return (groups, market_prices, sigma_mkt, weights) for calibration."""
         return (
             surface.groups,
             surface.market_prices,
@@ -69,7 +71,25 @@ class BaseModelCalibrator(ABC):
     # Objective functions
     # ------------------------------------------------------------------
 
-    def objective(self, params, groups, market_prices, market_iv, weights, IV=False):
+    def objective(self, params, groups, market_prices, market_iv, weights, IV=True):
+        """
+        Computes the objective function of the options
+
+        Parameters
+        ----------
+        params: np.ndarray
+            Model parameter vector
+        groups : list[SurfaceGroup]
+            Expiry * option-type slices for the day's surface.
+        market_prices: np.ndarray
+            Observed mid prices.
+        market_iv: np.ndarray
+            BS computed IV.
+        weights: np.ndarray
+            Observation weight.
+        IV: bool
+            If True RMSE computed using IV, else computed using prices.
+        """
         try:
             if IV:
                 model_vals = self.price_surface(params, groups, IV=True)
@@ -96,9 +116,22 @@ class BaseModelCalibrator(ABC):
         self, params_batch, groups, market_prices, market_iv, weights, IV=False
     ):
         """
-        Vectorised RMSE for all P candidates at once.
+        Computes the batched objective function of the options for all P candidates
 
-        Returns (P,) array of RMSE values.
+        Parameters
+        ----------
+        params: np.ndarray
+            Model parameter vector
+        groups : list[SurfaceGroup]
+            Expiry * option-type slices for the day's surface.
+        market_prices: np.ndarray
+            Observed mid prices.
+        market_iv: np.ndarray
+            BS computed IV.
+        weights: np.ndarray
+            Observation weight.
+        IV: bool
+            If True RMSE computed using IV, else computed using prices.
         """
         if IV:
             model_vals = self.price_surface_batch(params_batch, groups, IV=True)
@@ -195,9 +228,9 @@ class BaseModelCalibrator(ABC):
         """
         Calibrate for a single day.
 
-        Runs L-BFGS-B from x0 first (warm start); falls back to the batched
-        DE if x0 is None, the local fit exceeds poor_fit_threshold, or
-        force_de is True (e.g., on a VIX regime change).
+        Runs L-BFGS-B from x0 first (warm start), falls back to the batched
+        DE if x0 is None or the local fit exceeds poor_fit_threshold, or
+        force_de is True (VIX regime change).
 
         Returns
         -------
@@ -257,8 +290,8 @@ class BaseModelCalibrator(ABC):
         ----------
         surface_dict : dict[date, Surface]
         IV : bool, optional
-            If True, minimise IV RMSE (slower, requires IV inversion per evaluation).
-            If False (default), minimise relative price RMSE weighted by vega.
+            If True, minimize IV RMSE.
+            If False, minimize relative price RMSE (vega weighted).
         """
         results = []
         x0 = None

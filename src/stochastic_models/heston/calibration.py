@@ -1,5 +1,5 @@
 import numpy as np
-from src.utils.abstract_callibration import BaseModelCalibrator
+from src.utils.abstract_calibration import BaseModelCalibrator
 from src.stochastic_models.heston.cos_pricer import sv_pricer_surface
 from src.stochastic_models.black_scholes.peter_jackel_iv_inverter import (
     peter_jackel_iv_inverter as iv_from_price,
@@ -31,7 +31,9 @@ class HestonCalibrator(BaseModelCalibrator):
             de_tol=HESTON_DE_TOL,
         )
         self.n_sum = HESTON_N_SUM  # used by price_surface / L-BFGS-B polish
-        self.n_de  = HESTON_N_DE   # used only during DE candidate evaluation
+        self.n_de = (
+            HESTON_N_DE  # used only during DE candidate evaluation <= HESTON_N_SUM
+        )
 
     def model_name(self):
         """
@@ -82,7 +84,7 @@ class HestonCalibrator(BaseModelCalibrator):
             try:
                 prices_batch[p] = self.price_surface(params, groups, IV=False)
             except (ValueError, FloatingPointError):
-                pass  # leave as nan; objective_batch handles via valid mask
+                pass
 
         if not IV:
             return prices_batch
