@@ -5,9 +5,9 @@ from scipy.stats import norm
 from src.stochastic_models.black_scholes.pricer import (
     _bs_d1_d2,
     bs_price,
-    bs_forward_delta,
+    bs_delta,
     bs_vega,
-    bs_price_and_forward_delta,
+    bs_price_and_delta,
 )
 
 # ----------------------------------------------------------------------
@@ -204,71 +204,72 @@ class TestBSPrice:
 
 
 # =====================================================================
-# bs_forward_delta
+# bs_delta
 # =====================================================================
 
 
-class TestBSForwardDelta:
+class TestBSDelta:
 
     # --- parity and bounds ----------------------------------------------
 
     @pytest.mark.parametrize("F,K,T,r,sigma", PARAM_GRID, ids=PARAM_IDS)
     def test_put_call_delta_parity(self, F, K, T, r, sigma):
-        DC = bs_forward_delta(F, K, T, r, sigma, "call")
-        DP = bs_forward_delta(F, K, T, r, sigma, "put")
-        assert (DC - DP) == pytest.approx(np.exp(-r * T), abs=TOL_PARITY)
+        DC = bs_delta(F, K, T, r, sigma, "call")
+        DP = bs_delta(F, K, T, r, sigma, "put")
+        assert (DC - DP) == pytest.approx(1.0, abs=TOL_PARITY)
 
     @pytest.mark.parametrize("F,K,T,r,sigma", PARAM_GRID, ids=PARAM_IDS)
     def test_delta_bounds(self, F, K, T, r, sigma):
-        DC = bs_forward_delta(F, K, T, r, sigma, "call")
-        DP = bs_forward_delta(F, K, T, r, sigma, "put")
-        disc = np.exp(-r * T)
-        assert 0.0 - TOL_BOUNDS <= DC <= disc + TOL_BOUNDS
-        assert -disc - TOL_BOUNDS <= DP <= 0.0 + TOL_BOUNDS
+        DC = bs_delta(F, K, T, r, sigma, "call")
+        DP = bs_delta(F, K, T, r, sigma, "put")
+        assert 0.0 - TOL_BOUNDS <= DC <= 1.0 + TOL_BOUNDS
+        assert -1.0 - TOL_BOUNDS <= DP <= 0.0 + TOL_BOUNDS
 
-    # --- forward-ATM anchor ---------------------------------------------
+    # --- ATM anchor ---------------------------------------------
 
-    def test_forward_ATM_call_delta(self):
-        # F = K ⇒ d1 = ½σ√T ⇒ forward_delta = e^{−rT} · N(½σ√T).
+    def test_ATM_call_delta(self):
+        # F = K ⇒ d1 = ½σ√T ⇒ spot delta = N(½σ√T).
         T, r, sigma = 0.5, 0.05, 0.20
         F = K = 100.0
-        DC = bs_forward_delta(F, K, T, r, sigma, "call")
-        expected = np.exp(-r * T) * norm.cdf(0.5 * sigma * np.sqrt(T))
+        DC = bs_delta(F, K, T, r, sigma, "call")
+        expected = norm.cdf(0.5 * sigma * np.sqrt(T))
         assert DC == pytest.approx(expected, abs=TOL_CLOSED_FORM)
 
-    # --- finite-difference consistency ----------------------------------
+    # --- finite-difference consistency (bump S = F·e^{-rT}) -------------
 
     @pytest.mark.parametrize("F,K,T,r,sigma", PARAM_GRID, ids=PARAM_IDS)
     @pytest.mark.parametrize("opt_type", ["call", "put"])
     def test_delta_matches_central_FD_of_price(self, F, K, T, r, sigma, opt_type):
         h = FD_H_F * max(F, 1.0)
-        P_up = bs_price(F + h, K, T, r, sigma, opt_type)
-        P_dn = bs_price(F - h, K, T, r, sigma, opt_type)
+        # bump S by h: F_up = (S+h)·e^{rT} = F + h·e^{rT}
+        h_F = h * np.exp(r * T)
+        P_up = bs_price(F + h_F, K, T, r, sigma, opt_type)
+        P_dn = bs_price(F - h_F, K, T, r, sigma, opt_type)
         fd = (P_up - P_dn) / (2 * h)
-        analytic = bs_forward_delta(F, K, T, r, sigma, opt_type)
+        analytic = bs_delta(F, K, T, r, sigma, opt_type)
         assert fd == pytest.approx(analytic, abs=TOL_FD)
 
     # --- limit behavior --------------------------------------------------
 
     def test_T_zero_call_delta_indicator(self):
-        assert float(bs_forward_delta(120.0, 100.0, 0.0, 0.05, 0.20, "call")) == 1.0
-        assert float(bs_forward_delta(80.0, 100.0, 0.0, 0.05, 0.20, "call")) == 0.0
-        assert float(bs_forward_delta(80.0, 100.0, 0.0, 0.05, 0.20, "put")) == -1.0
-        assert float(bs_forward_delta(120.0, 100.0, 0.0, 0.05, 0.20, "put")) == 0.0
+        assert float(bs_delta(120.0, 100.0, 0.0, 0.05, 0.20, "call")) == 1.0
+        assert float(bs_delta(80.0, 100.0, 0.0, 0.05, 0.20, "call")) == 0.0
+        assert float(bs_delta(80.0, 100.0, 0.0, 0.05, 0.20, "put")) == -1.0
+        assert float(bs_delta(120.0, 100.0, 0.0, 0.05, 0.20, "put")) == 0.0
 
-    def test_deep_ITM_call_delta_approaches_disc(self):
-        DC = bs_forward_delta(10_000.0, 100.0, 1.0, 0.05, 0.20, "call")
-        assert DC == pytest.approx(np.exp(-0.05), rel=1e-10)
+    def test_deep_ITM_call_delta_approaches_one(self):
+        DC = bs_delta(10_000.0, 100.0, 1.0, 0.05, 0.20, "call")
+        assert DC == pytest.approx(1.0, rel=1e-10)
 
     def test_deep_OTM_call_delta_vanishes(self):
-        DC = bs_forward_delta(1.0, 10_000.0, 1.0, 0.05, 0.20, "call")
+        DC = bs_delta(1.0, 10_000.0, 1.0, 0.05, 0.20, "call")
         assert DC == pytest.approx(0.0, abs=1e-10)
 
     # --- error handling --------------------------------------------------
 
     def test_invalid_option_type_raises(self):
         with pytest.raises(ValueError, match="option_type"):
-            bs_forward_delta(100.0, 100.0, 1.0, 0.05, 0.20, "strangle")
+            bs_delta(100.0, 100.0, 1.0, 0.05, 0.20, "strangle")
 
 
 # =====================================================================
@@ -324,20 +325,20 @@ class TestBSVega:
 
 
 # =====================================================================
-# bs_price_and_forward_delta
+# bs_price_and_delta
 # =====================================================================
 
 
-class TestBSPriceAndForwardDelta:
+class TestBSPriceAndDelta:
 
     @pytest.mark.parametrize("F,K,T,r,sigma", PARAM_GRID, ids=PARAM_IDS)
     @pytest.mark.parametrize("opt_type", ["call", "put"])
     def test_joint_matches_separate_calls(self, F, K, T, r, sigma, opt_type):
-        price_joint, delta_joint = bs_price_and_forward_delta(
+        price_joint, delta_joint = bs_price_and_delta(
             F, K, T, r, sigma, opt_type
         )
         price_sep = bs_price(F, K, T, r, sigma, opt_type)
-        delta_sep = bs_forward_delta(F, K, T, r, sigma, opt_type)
+        delta_sep = bs_delta(F, K, T, r, sigma, opt_type)
         assert float(price_joint) == pytest.approx(
             float(price_sep), abs=TOL_CLOSED_FORM
         )
@@ -346,27 +347,27 @@ class TestBSPriceAndForwardDelta:
         )
 
     def test_T_zero_joint_call(self):
-        p, d = bs_price_and_forward_delta(120.0, 100.0, 0.0, 0.05, 0.20, "call")
+        p, d = bs_price_and_delta(120.0, 100.0, 0.0, 0.05, 0.20, "call")
         assert float(p) == pytest.approx(20.0)
         assert float(d) == pytest.approx(1.0)
 
     def test_T_zero_joint_put(self):
-        p, d = bs_price_and_forward_delta(80.0, 100.0, 0.0, 0.05, 0.20, "put")
+        p, d = bs_price_and_delta(80.0, 100.0, 0.0, 0.05, 0.20, "put")
         assert float(p) == pytest.approx(20.0)
         assert float(d) == pytest.approx(-1.0)
 
     def test_vectorized_joint_matches_separate(self):
         F = np.array([80.0, 100.0, 120.0])
-        p_j, d_j = bs_price_and_forward_delta(F, 100.0, 0.5, 0.05, 0.20, "call")
+        p_j, d_j = bs_price_and_delta(F, 100.0, 0.5, 0.05, 0.20, "call")
         p_s = bs_price(F, 100.0, 0.5, 0.05, 0.20, "call")
-        d_s = bs_forward_delta(F, 100.0, 0.5, 0.05, 0.20, "call")
+        d_s = bs_delta(F, 100.0, 0.5, 0.05, 0.20, "call")
         np.testing.assert_allclose(p_j, p_s, atol=TOL_CLOSED_FORM)
         np.testing.assert_allclose(d_j, d_s, atol=TOL_CLOSED_FORM)
 
     def test_invalid_option_type_raises(self):
         with pytest.raises(ValueError, match="option_type"):
-            bs_price_and_forward_delta(100.0, 100.0, 1.0, 0.05, 0.20, "butterfly")
+            bs_price_and_delta(100.0, 100.0, 1.0, 0.05, 0.20, "butterfly")
 
     def test_invalid_option_type_at_T_zero_raises(self):
         with pytest.raises(ValueError, match="option_type"):
-            bs_price_and_forward_delta(100.0, 100.0, 0.0, 0.05, 0.20, "butterfly")
+            bs_price_and_delta(100.0, 100.0, 0.0, 0.05, 0.20, "butterfly")

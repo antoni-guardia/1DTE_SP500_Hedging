@@ -28,7 +28,7 @@ def load_data(path="data/merged/spx_options.parquet"):
 
     n_raw = len(op)
     n_days = op["date"].nunique()
-    n_1dte_days = op.loc[op["dte"] == 1, "date"].nunique()
+    n_1dte_days = op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].nunique()
     print(
         f"  Raw records: {n_raw:,}  |  Days: {n_days:,}  |  1DTE days: {n_1dte_days:,}"
     )
@@ -37,7 +37,7 @@ def load_data(path="data/merged/spx_options.parquet"):
 
 def apply_basic_filters(op):
     def _snap(op):
-        return set(op["date"].unique()), set(op.loc[op["dte"] == 1, "date"].unique())
+        return set(op["date"].unique()), set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique())
 
     n_before = len(op)
     d0, d1_0 = _snap(op)
@@ -88,7 +88,7 @@ def apply_basic_filters(op):
 def filter_otm(op):
     n_before = len(op)
     d0 = set(op["date"].unique())
-    d1_0 = set(op.loc[op["dte"] == 1, "date"].unique())
+    d1_0 = set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique())
     # ATM (k == 0) kept as put only, matching BCC97 convention.
     otm = ((op["option_type"] == "call") & (op["k"] > 0)) | (
         (op["option_type"] == "put") & (op["k"] <= 0)
@@ -98,7 +98,7 @@ def filter_otm(op):
         f"  After OTM filter:            {len(op):>10,}  (dropped {n_before - len(op):,})"
     )
     _log_day_drops(
-        d0, set(op["date"].unique()), d1_0, set(op.loc[op["dte"] == 1, "date"].unique())
+        d0, set(op["date"].unique()), d1_0, set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique())
     )
     return op
 
@@ -106,7 +106,7 @@ def filter_otm(op):
 def filter_intrinsic(op):
     n_before = len(op)
     d0 = set(op["date"].unique())
-    d1_0 = set(op.loc[op["dte"] == 1, "date"].unique())
+    d1_0 = set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique())
     df = np.exp(-op["r_eff"] * op["T_v"])
     call_violation = (op["option_type"] == "call") & (op["mid_price"] > op["F"] * df)
     put_violation = (op["option_type"] == "put") & (op["mid_price"] > op["K"] * df)
@@ -115,7 +115,7 @@ def filter_intrinsic(op):
         f"  After intrinsic bounds:      {len(op):>10,}  (dropped {n_before - len(op):,})"
     )
     _log_day_drops(
-        d0, set(op["date"].unique()), d1_0, set(op.loc[op["dte"] == 1, "date"].unique())
+        d0, set(op["date"].unique()), d1_0, set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique())
     )
     return op
 
@@ -148,7 +148,7 @@ def compute_features(op):
 
 def split_datasets(op):
     calibration = op.copy()
-    hedge = op[op["dte"] == 1].copy()
+    hedge = op[op["T_v"] <= 1 / 252 + 1e-9].copy()
     return calibration, hedge
 
 

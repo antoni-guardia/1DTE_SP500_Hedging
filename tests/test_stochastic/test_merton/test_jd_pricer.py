@@ -2,12 +2,12 @@ import numpy as np
 import pytest
 from scipy.stats import poisson
 
-from src.stochastic_models.black_scholes.pricer import bs_price, bs_forward_delta
+from src.stochastic_models.black_scholes.pricer import bs_price, bs_delta
 from src.stochastic_models.merton.pricer import (
     _jd_sum_params,
     jd_pricer,
-    jd_forward_delta,
-    jd_price_and_forward_delta,
+    jd_delta,
+    jd_price_and_delta,
 )
 
 # ----------------------------------------------------------------------
@@ -267,11 +267,11 @@ class TestJDPricer:
 
 
 # =====================================================================
-# jd_forward_delta
+# jd_delta
 # =====================================================================
 
 
-class TestJDForwardDelta:
+class TestJDDelta:
 
     # --- BS reductions --------------------------------------------------
 
@@ -280,8 +280,8 @@ class TestJDForwardDelta:
     def test_lambda_zero_reduces_to_BS_delta(
         self, F, K, T, r, sigma, opt_type, bs_only_params
     ):
-        d_merton = jd_forward_delta(F, K, T, r, sigma, opt_type, **bs_only_params)
-        d_bs = bs_forward_delta(F, K, T, r, sigma, opt_type)
+        d_merton = jd_delta(F, K, T, r, sigma, opt_type, **bs_only_params)
+        d_bs = bs_delta(F, K, T, r, sigma, opt_type)
         assert float(d_merton) == pytest.approx(float(d_bs), abs=TOL_BS_LIMIT)
 
     @pytest.mark.parametrize("F,K,T,r,sigma", BASE_GRID, ids=BASE_IDS)
@@ -289,40 +289,41 @@ class TestJDForwardDelta:
     def test_zero_jump_sizes_reduces_to_BS_delta(
         self, F, K, T, r, sigma, opt_type, zero_jump_size_params
     ):
-        d_merton = jd_forward_delta(
+        d_merton = jd_delta(
             F, K, T, r, sigma, opt_type, **zero_jump_size_params
         )
-        d_bs = bs_forward_delta(F, K, T, r, sigma, opt_type)
+        d_bs = bs_delta(F, K, T, r, sigma, opt_type)
         assert float(d_merton) == pytest.approx(float(d_bs), abs=TOL_CLOSED_FORM)
 
     # --- parity and bounds ----------------------------------------------
 
     @pytest.mark.parametrize("F,K,T,r,sigma", BASE_GRID, ids=BASE_IDS)
     def test_put_call_delta_parity(self, F, K, T, r, sigma, realistic_params):
-        DC = jd_forward_delta(F, K, T, r, sigma, "call", **realistic_params)
-        DP = jd_forward_delta(F, K, T, r, sigma, "put", **realistic_params)
-        assert float(DC - DP) == pytest.approx(np.exp(-r * T), abs=TOL_PARITY)
+        DC = jd_delta(F, K, T, r, sigma, "call", **realistic_params)
+        DP = jd_delta(F, K, T, r, sigma, "put", **realistic_params)
+        assert float(DC - DP) == pytest.approx(1.0, abs=TOL_PARITY)
 
     @pytest.mark.parametrize("F,K,T,r,sigma", BASE_GRID, ids=BASE_IDS)
     def test_delta_bounds(self, F, K, T, r, sigma, realistic_params):
-        DC = jd_forward_delta(F, K, T, r, sigma, "call", **realistic_params)
-        DP = jd_forward_delta(F, K, T, r, sigma, "put", **realistic_params)
-        disc = np.exp(-r * T)
-        assert 0.0 - 1e-12 <= float(DC) <= disc + 1e-12
-        assert -disc - 1e-12 <= float(DP) <= 0.0 + 1e-12
+        DC = jd_delta(F, K, T, r, sigma, "call", **realistic_params)
+        DP = jd_delta(F, K, T, r, sigma, "put", **realistic_params)
+        assert 0.0 - 1e-12 <= float(DC) <= 1.0 + 1e-12
+        assert -1.0 - 1e-12 <= float(DP) <= 0.0 + 1e-12
 
     # --- finite-difference consistency ----------------------------------
 
     @pytest.mark.parametrize("F,K,T,r,sigma", BASE_GRID, ids=BASE_IDS)
     @pytest.mark.parametrize("opt_type", ["call", "put"])
-    def test_delta_matches_central_FD_of_jd_pricer(
+    def test_delta_matches_central_FD_wrt_spot(
         self, F, K, T, r, sigma, opt_type, realistic_params
     ):
         h = FD_H_F * max(F, 1.0)
-        P_up = jd_pricer(F + h, K, T, r, sigma, opt_type, **realistic_params)
-        P_dn = jd_pricer(F - h, K, T, r, sigma, opt_type, **realistic_params)
+        # bump S by h: F_up = (S+h)·e^{rT} = F + h·e^{rT}
+        h_F = h * np.exp(r * T)
+        P_up = jd_pricer(F + h_F, K, T, r, sigma, opt_type, **realistic_params)
+        P_dn = jd_pricer(F - h_F, K, T, r, sigma, opt_type, **realistic_params)
         fd = (float(P_up) - float(P_dn)) / (2 * h)
-        analytic = jd_forward_delta(F, K, T, r, sigma, opt_type, **realistic_params)
+        analytic = jd_delta(F, K, T, r, sigma, opt_type, **realistic_params)
         assert fd == pytest.approx(float(analytic), abs=TOL_FD)
 
     # --- limit behavior -------------------------------------------------
@@ -330,7 +331,7 @@ class TestJDForwardDelta:
     def test_T_zero_delta_indicator(self, realistic_params):
         assert (
             float(
-                jd_forward_delta(
+                jd_delta(
                     120.0, 100.0, 0.0, 0.05, 0.20, "call", **realistic_params
                 )
             )
@@ -338,7 +339,7 @@ class TestJDForwardDelta:
         )
         assert (
             float(
-                jd_forward_delta(
+                jd_delta(
                     80.0, 100.0, 0.0, 0.05, 0.20, "call", **realistic_params
                 )
             )
@@ -346,7 +347,7 @@ class TestJDForwardDelta:
         )
         assert (
             float(
-                jd_forward_delta(
+                jd_delta(
                     80.0, 100.0, 0.0, 0.05, 0.20, "put", **realistic_params
                 )
             )
@@ -354,20 +355,20 @@ class TestJDForwardDelta:
         )
         assert (
             float(
-                jd_forward_delta(
+                jd_delta(
                     120.0, 100.0, 0.0, 0.05, 0.20, "put", **realistic_params
                 )
             )
             == 0.0
         )
 
-    def test_deep_ITM_call_delta_approaches_disc(self, realistic_params):
+    def test_deep_ITM_call_delta_approaches_one(self, realistic_params):
         r, T = 0.05, 1.0
-        DC = jd_forward_delta(10_000.0, 100.0, T, r, 0.20, "call", **realistic_params)
-        assert float(DC) == pytest.approx(np.exp(-r * T), rel=1e-8)
+        DC = jd_delta(10_000.0, 100.0, T, r, 0.20, "call", **realistic_params)
+        assert float(DC) == pytest.approx(1.0, rel=1e-8)
 
     def test_deep_OTM_call_delta_vanishes(self, realistic_params):
-        DC = jd_forward_delta(
+        DC = jd_delta(
             1.0, 10_000.0, 1.0, 0.05, 0.20, "call", **realistic_params
         )
         assert float(DC) == pytest.approx(0.0, abs=1e-10)
@@ -376,40 +377,40 @@ class TestJDForwardDelta:
 
     def test_vectorized_spot(self, realistic_params):
         F = np.array([80.0, 100.0, 120.0])
-        d = jd_forward_delta(F, 100.0, 0.5, 0.05, 0.20, "call", **realistic_params)
+        d = jd_delta(F, 100.0, 0.5, 0.05, 0.20, "call", **realistic_params)
         assert d.shape == (3,)
         assert np.all(np.diff(d) > 0)
 
 
 # =====================================================================
-# jd_price_and_forward_delta
+# jd_price_and_delta
 # =====================================================================
 
 
-class TestJDPriceAndForwardDelta:
+class TestJDPriceAndDelta:
 
     @pytest.mark.parametrize("F,K,T,r,sigma", BASE_GRID, ids=BASE_IDS)
     @pytest.mark.parametrize("opt_type", ["call", "put"])
     def test_joint_matches_separate(
         self, F, K, T, r, sigma, opt_type, realistic_params
     ):
-        p_j, d_j = jd_price_and_forward_delta(
+        p_j, d_j = jd_price_and_delta(
             F, K, T, r, sigma, opt_type, **realistic_params
         )
         p_s = jd_pricer(F, K, T, r, sigma, opt_type, **realistic_params)
-        d_s = jd_forward_delta(F, K, T, r, sigma, opt_type, **realistic_params)
+        d_s = jd_delta(F, K, T, r, sigma, opt_type, **realistic_params)
         assert float(p_j) == pytest.approx(float(p_s), abs=1e-12)
         assert float(d_j) == pytest.approx(float(d_s), abs=1e-12)
 
     def test_T_zero_call(self, realistic_params):
-        p, d = jd_price_and_forward_delta(
+        p, d = jd_price_and_delta(
             120.0, 100.0, 0.0, 0.05, 0.20, "call", **realistic_params
         )
         assert float(p) == pytest.approx(20.0)
         assert float(d) == pytest.approx(1.0)
 
     def test_T_zero_put(self, realistic_params):
-        p, d = jd_price_and_forward_delta(
+        p, d = jd_price_and_delta(
             80.0, 100.0, 0.0, 0.05, 0.20, "put", **realistic_params
         )
         assert float(p) == pytest.approx(20.0)
@@ -417,10 +418,10 @@ class TestJDPriceAndForwardDelta:
 
     def test_vectorized_joint(self, realistic_params):
         F = np.array([80.0, 100.0, 120.0])
-        p_j, d_j = jd_price_and_forward_delta(
+        p_j, d_j = jd_price_and_delta(
             F, 100.0, 0.5, 0.05, 0.20, "call", **realistic_params
         )
         p_s = jd_pricer(F, 100.0, 0.5, 0.05, 0.20, "call", **realistic_params)
-        d_s = jd_forward_delta(F, 100.0, 0.5, 0.05, 0.20, "call", **realistic_params)
+        d_s = jd_delta(F, 100.0, 0.5, 0.05, 0.20, "call", **realistic_params)
         np.testing.assert_allclose(p_j, p_s, atol=1e-12)
         np.testing.assert_allclose(d_j, d_s, atol=1e-12)

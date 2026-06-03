@@ -9,3 +9,20 @@ old
 .*
 figures
 logs
+*.png
+*.nbi
+*.nbc
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+.env/
+
+# Pytest
+.pytest_cache/
+
+# IDEs
+.vscode/
+.idea/

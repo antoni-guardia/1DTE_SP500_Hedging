@@ -160,22 +160,39 @@ class BaseModelCalibrator(ABC):
     # Custom batched DE
     # ------------------------------------------------------------------
 
-    def _de_batch(self, args, x0=None):
+    def _de_batch(self, args, x0=None, seeds=None, popsize_factor=8):
         """
         Differential evolution with full-population batched evaluation.
 
         Each generation evaluates all P candidates in a single
         price_surface_batch call instead of one-by-one.
+
+        Parameters
+        ----------
+        args : tuple
+            Passed to objective_batch.
+        x0 : ndarray, optional
+            Primary warm-start point, injected at pop[0].
+        seeds : list[ndarray], optional
+            Additional warm-start points, injected at pop[1], pop[2], … in
+            order (up to P-1 extras). Useful for multi-model seeds.
+        popsize_factor : int, optional
+            Population size = popsize_factor * n_params. Default 8.
         """
         n_params = len(self.bounds)
-        P = 8 * n_params
+        P = popsize_factor * n_params
         lbs = np.array([b[0] for b in self.bounds])
         ubs = np.array([b[1] for b in self.bounds])
 
         rng = np.random.default_rng(self.seed)
         pop = rng.uniform(lbs, ubs, size=(P, n_params))
+        all_seeds = []
         if x0 is not None:
-            pop[0] = np.clip(x0, lbs, ubs)
+            all_seeds.append(x0)
+        if seeds:
+            all_seeds.extend(seeds)
+        for i, s in enumerate(all_seeds[:P]):
+            pop[i] = np.clip(s, lbs, ubs)
 
         warn_count = 0
 
@@ -209,7 +226,7 @@ class BaseModelCalibrator(ABC):
 
             best_f, std_f = fitness.min(), fitness.std()
             print(
-                f"  DE gen {gen + 1:3d}/{self.de_max_iter} — best={best_f:.5f}  std={std_f:.2e}  warns={warn_count}",
+                f"  DE gen {gen + 1:3d}/{self.de_max_iter} -- best={best_f:.5f}  std={std_f:.2e}  warns={warn_count}",
                 end="\r",
                 flush=True,
             )
@@ -224,13 +241,19 @@ class BaseModelCalibrator(ABC):
     # Day-level calibration
     # ------------------------------------------------------------------
 
-    def calibrate_day(self, args, x0, force_de=False):
+    def calibrate_day(self, args, x0, force_de=False, force_de_reason=None):
         """
         Calibrate for a single day.
 
         Runs L-BFGS-B from x0 first (warm start), falls back to the batched
         DE if x0 is None or the local fit exceeds poor_fit_threshold, or
-        force_de is True (VIX regime change).
+        force_de is True.
+
+        Parameters
+        ----------
+        force_de_reason : str, optional
+            If force_de is True and this is provided, it overrides the default
+            "vix_regime" label in de_info["de_reason"].
 
         Returns
         -------
@@ -240,7 +263,7 @@ class BaseModelCalibrator(ABC):
             de_triggered (bool), de_reason (str), warm_rmse (float)
         """
         de_triggered = False
-        de_reason = "none"
+        de_reason = "warm_start"
         warm_rmse = float("nan")
         rmse = np.inf
 
@@ -264,9 +287,9 @@ class BaseModelCalibrator(ABC):
             if x0 is None:
                 de_reason = "cold_start"
             elif force_de:
-                de_reason = "vix_regime"
+                de_reason = force_de_reason or "vix_regime"
             else:
-                de_reason = "poor_fit"
+                de_reason = "rolling_rmse"
             de_x, de_rmse = self._de_batch(args, x0=x0)
             if x0 is None or de_rmse < rmse:
                 x0, rmse = de_x, de_rmse
@@ -343,10 +366,10 @@ class BaseModelCalibrator(ABC):
             elapsed = time.perf_counter() - t_start
             eta = (elapsed / n_done) * (n_total - n_done)
             eta_min, eta_sec = divmod(int(eta), 60)
-            regime_flag = "  [VIX regime change → DE]" if force_de else ""
+            regime_flag = "  [VIX regime change -> DE]" if force_de else ""
             print(
-                f"[{self.model_name()}] {n_done}/{n_total} ({pct:.1f}%) — "
-                f"rmse_price={rmse_price:.4f}  rmse_iv={rmse_iv:.4f} — ETA {eta_min}m{eta_sec:02d}s"
+                f"[{self.model_name()}] {n_done}/{n_total} ({pct:.1f}%) -- "
+                f"rmse_price={rmse_price:.4f}  rmse_iv={rmse_iv:.4f} -- ETA {eta_min}m{eta_sec:02d}s"
                 + regime_flag,
                 flush=True,
             )

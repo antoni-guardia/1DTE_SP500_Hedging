@@ -10,8 +10,8 @@ from src.stochastic_models.heston.cos_pricer import (
     _psi_k,
     _U_k,
     sv_pricer,
-    sv_forward_delta,
-    sv_price_and_forward_delta,
+    sv_delta,
+    sv_price_and_delta,
 )
 
 # ----------------------------------------------------------------------
@@ -227,26 +227,27 @@ class TestSVPricer:
 
 
 # =====================================================================
-# sv_forward_delta — FD consistency
+# sv_delta — FD consistency
 # =====================================================================
 
 
-class TestSVForwardDelta:
+class TestSVDelta:
 
     @pytest.mark.parametrize("F,K,T,r", MARKET_GRID, ids=MARKET_IDS)
-    def test_forward_delta_matches_central_FD(self, F, K, T, r, heston_params):
+    def test_delta_matches_central_FD_wrt_spot(self, F, K, T, r, heston_params):
         h = FD_H_F * max(F, 1.0)
-
-        P_up = sv_pricer(F + h, K, r, T, **heston_params, option_type="call")
-        P_dn = sv_pricer(F - h, K, r, T, **heston_params, option_type="call")
+        # bump S by h: F_up = (S+h)·e^{rT} = F + h·e^{rT}
+        h_F = h * np.exp(r * T)
+        P_up = sv_pricer(F + h_F, K, r, T, **heston_params, option_type="call")
+        P_dn = sv_pricer(F - h_F, K, r, T, **heston_params, option_type="call")
         fd = (float(P_up) - float(P_dn)) / (2 * h)
 
-        analytic = sv_forward_delta(F, K, r, T, **heston_params)
+        analytic = sv_delta(F, K, r, T, **heston_params)
         assert float(analytic) == pytest.approx(fd, abs=TOL_FD)
 
 
 # =====================================================================
-# sv_price_and_forward_delta — joint function
+# sv_price_and_delta — joint function
 # =====================================================================
 
 
@@ -257,22 +258,22 @@ class TestSVPriceAndForwardDelta:
         F, K, T = market_params["F"], market_params["K"], market_params["T"]
         r = market_params["r"]
 
-        price_joint, _ = sv_price_and_forward_delta(
+        price_joint, _ = sv_price_and_delta(
             F, K, r, T, **heston_params, option_type=opt_type
         )
         price_ref = sv_pricer(F, K, r, T, **heston_params, option_type=opt_type)
         assert float(price_joint) == pytest.approx(float(price_ref), abs=1e-12)
 
-    def test_delta_matches_sv_forward_delta_for_call(
+    def test_delta_matches_sv_delta_for_call(
         self, heston_params, market_params
     ):
         F, K, T = market_params["F"], market_params["K"], market_params["T"]
         r = market_params["r"]
 
-        _, delta_joint = sv_price_and_forward_delta(
+        _, delta_joint = sv_price_and_delta(
             F, K, r, T, **heston_params, option_type="call"
         )
-        delta_ref = sv_forward_delta(F, K, r, T, **heston_params)
+        delta_ref = sv_delta(F, K, r, T, **heston_params)
         assert float(delta_joint) == pytest.approx(float(delta_ref), abs=1e-12)
 
     def test_cos_convergence(self, heston_params, market_params):
@@ -305,9 +306,8 @@ class TestSVPriceAndForwardDelta:
         F, K, T = market_params["F"], market_params["K"], market_params["T"]
         r = market_params["r"]
 
-        delta = sv_forward_delta(F, K, r, T, **heston_params)
-        disc = np.exp(-r * T)
-        assert 0.0 <= delta <= disc + 1e-6
+        delta = sv_delta(F, K, r, T, **heston_params)
+        assert 0.0 <= delta <= 1.0 + 1e-6
 
     def test_price_monotonic_in_F(self, heston_params, market_params):
         K, T = market_params["K"], market_params["T"]
@@ -328,17 +328,18 @@ class TestSVPriceAndForwardDelta:
         C_bs = bs_price(F, K, T, r, np.sqrt(v0), "call")
         assert C == pytest.approx(C_bs, rel=1e-2, abs=1e-6)
 
-    def test_delta_is_gradient(self, heston_params, market_params):
+    def test_delta_is_gradient_wrt_spot(self, heston_params, market_params):
         F = market_params["F"]
-        eps = 1e-4 * F
         r, T, K = market_params["r"], market_params["T"], market_params["K"]
         N = 256
 
-        delta = sv_forward_delta(F, K, r, T, **heston_params, N=N)
+        delta = sv_delta(F, K, r, T, **heston_params, N=N)
 
-        C_up = sv_pricer(F + eps, K, r, T, **heston_params, option_type="call", N=N)
-        C_dn = sv_pricer(F - eps, K, r, T, **heston_params, option_type="call", N=N)
-        approx = (C_up - C_dn) / (2 * eps)
+        eps_S = 1e-4 * F  # bump in S space
+        eps_F = eps_S * np.exp(r * T)  # corresponding bump in F
+        C_up = sv_pricer(F + eps_F, K, r, T, **heston_params, option_type="call", N=N)
+        C_dn = sv_pricer(F - eps_F, K, r, T, **heston_params, option_type="call", N=N)
+        approx = (C_up - C_dn) / (2 * eps_S)
 
         assert delta == pytest.approx(approx, rel=1e-3, abs=2e-4)
 

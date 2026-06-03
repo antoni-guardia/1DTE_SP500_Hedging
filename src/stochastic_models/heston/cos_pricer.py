@@ -60,13 +60,11 @@ def _sv_interval(kappa, theta, sigma, v0, rho, T, L=HESTON_L):
     c1 = sv_cumulant_1(kappa, theta, v0, T)
     c2 = sv_cumulant_2(kappa, theta, sigma, v0, rho, T)
 
-    if c2 < 1e-12:
-        raise ValueError(
-            f"c_2 = {c2:.3e} ≤ 0 — degenerate interval "
-            f"(kappa={kappa}, theta={theta}, sigma={sigma}, v0={v0}, rho={rho}, T={T})."
-        )
-
-    half_width = L * np.sqrt(c2)
+    fallback_var = theta * T
+    if c2 > fallback_var * 0.1:
+        half_width = L * np.sqrt(c2)
+    else:
+        half_width = L * np.sqrt(fallback_var)
     return c1 - half_width, c1 + half_width
 
 
@@ -186,14 +184,17 @@ def sv_pricer(F, K, r, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_
     return np.exp(-r * T) * (2 / (b - a)) * (F_array @ U_array)
 
 
-def sv_forward_delta(F, K, r, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):
+def sv_delta(F, K, r, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):  # noqa: ARG002  r kept for API symmetry; cancels with e^{rT} from ∂F/∂S
     """
-    Heston forward delta  ∂C/∂F  via the COS method.
+    Heston spot delta  ∂C/∂S  via the COS method (BCC97 parameterization).
+
+    With F = S · e^{r T}, differentiating w.r.t. S gives an extra e^{r T}
+    relative to ∂C/∂F, which cancels the discount factor in the COS sum.
 
     Parameters
     ----------
     F : float
-        Forward price.
+        Forward price  F = S · e^{r T}.
     K : float
         Strike price.
     r : float
@@ -208,7 +209,7 @@ def sv_forward_delta(F, K, r, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):
     Returns
     -------
     float
-        Forward delta of the call.
+        Spot delta ∂C/∂S of the call.
     """
     a, b = _sv_interval(kappa, theta, sigma, v0, rho, T, L=HESTON_L)
     x0 = np.log(F / K)
@@ -224,25 +225,25 @@ def sv_forward_delta(F, K, r, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):
         dtype=complex,
     )
 
-    dphi_dF = (phi * (1j * u)) / F
+    dphi_dS = (phi * (1j * u)) / F  # e^{rT} factor from ∂F/∂S cancels the e^{-rT} discount
     exp_term = np.exp(-1j * u * a)
 
-    dF_array = np.real(dphi_dF * exp_term)
-    dF_array[0] *= 0.5
+    dS_array = np.real(dphi_dS * exp_term)
+    dS_array[0] *= 0.5
 
-    return np.exp(-r * T) * (2 / (b - a)) * (dF_array @ U_array)
+    return (2 / (b - a)) * (dS_array @ U_array)
 
 
-def sv_price_and_forward_delta(
+def sv_price_and_delta(
     F, K, r, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_SUM, L=HESTON_L
 ):
     """
-    Jointly computes Heston price and forward delta via the COS method.
+    Jointly computes Heston price and spot delta ∂C/∂S via the COS method.
 
     Parameters
     ----------
     F : float
-        Forward price.
+        Forward price  F = S · e^{r T}.
     K : float
         Strike price.
     r : float
@@ -255,13 +256,14 @@ def sv_price_and_forward_delta(
         "call" or "put".
     N : int, optional
         Number of COS terms.
-    L: float, optional
-        interval length parameter
+    L : float, optional
+        Interval length parameter.
 
     Returns
     -------
     price : float
-    forward_delta : float
+    delta : float
+        Spot delta ∂C/∂S.
     """
     a, b = _sv_interval(kappa, theta, sigma, v0, rho, T, L=L)
     x0 = np.log(F / K)
@@ -283,17 +285,17 @@ def sv_price_and_forward_delta(
         dtype=complex,
     )
 
-    dphi_dF = (phi * (1j * u)) / F
+    dphi_dS = (phi * (1j * u)) / F  # e^{rT} from ∂F/∂S cancels e^{-rT} discount
     exp_term = np.exp(-1j * u * a)
-    dF_array = np.real(dphi_dF * exp_term)
+    dS_array = np.real(dphi_dS * exp_term)
 
     F_array[0] *= 0.5
-    dF_array[0] *= 0.5
+    dS_array[0] *= 0.5
 
     price = np.exp(-r * T) * (2 / (b - a)) * (F_array @ U_array)
-    fwd_delta = np.exp(-r * T) * (2 / (b - a)) * (dF_array @ U_array)
+    delta = (2 / (b - a)) * (dS_array @ U_array)
 
-    return price, fwd_delta
+    return price, delta
 
 
 @_nb.njit(cache=True)
@@ -406,30 +408,12 @@ def sv_pricer_surface(groups, sigma, kappa, theta, rho, v0, N=HESTON_N_SUM):
     results : ndarray of shape (total_size,)
         Prices indexed by the original positions in g.idx.
 
-    Notes
-    -----
-    Vectorized over both COS index k and strikes within each maturity group.
-
-    Two key facts enable full vectorization:
-      1. b - a = 2·L·sqrt(c_2) is independent of strike, so omega_k = k·π/(b-a)
-         is the same for every strike in a group.
-      2. The log(F/K) term in the CF's A-coefficient cancels exactly with the
-         exp(-i·omega_k·a) phase factor (where a = a_base + log(F/K)), so the
-         COS coefficient F_k does not depend on the individual strike.  The CF
-         is therefore evaluated once per group via a single vectorized call over
-         all N+1 frequencies.
-
-    Payoff integrals chi_k and psi_k exploit sin(k·π) = 0 and cos(k·π) = (-1)^k
-    to avoid trigonometric evaluations at the fixed endpoint.
     """
     total_size = sum(len(g.idx) for g in groups)
     results = np.full(total_size, np.nan)
 
     for g in groups:
-        try:
-            a_base, b_base = _sv_interval(kappa, theta, sigma, v0, rho, g.t_val)
-        except ValueError:
-            continue
+        a_base, b_base = _sv_interval(kappa, theta, sigma, v0, rho, g.t_val)
         results[g.idx] = _cos_prices_nb(
             g.F_flat,
             g.K_flat,

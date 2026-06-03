@@ -1,0 +1,825 @@
+
+=== DTE=7  days=918  options=534,416 ===
+
+model=BS  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.090634     0.088544     0.135656     0.257854      3.632096     3.307449      6.36579     20.63312     0.084279    0.081741    0.125298     0.25654    95.178288
+moneyness_cat  iv_rmse  pr_rmse  iv_coverage    pct_n
+ deep_otm_put 0.160142 1.303914    85.796967 0.339471
+      otm_put 0.042304 1.604227    99.999146 0.219222
+          atm 0.036433 6.643000   100.000000 0.302942
+     otm_call 0.051141 5.786893   100.000000 0.109233
+deep_otm_call 0.071151 6.054324   100.000000 0.029131
+
+model=BS  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.082823     0.081475     0.142967     0.235038      2.168322     1.993803     4.155232    10.536548     0.072912    0.074276    0.122277    0.230149    95.672138
+moneyness_cat  iv_rmse  pr_rmse  iv_coverage    pct_n
+ deep_otm_put 0.221095 0.741681    76.584821 0.184773
+      otm_put 0.077249 0.980274    99.995207 0.286810
+          atm 0.038159 3.578029   100.000000 0.446740
+     otm_call 0.041007 1.439202   100.000000 0.073717
+deep_otm_call 0.063459 0.798635   100.000000 0.007960
+
+model=Merton  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.018876     0.016913     0.038462     0.084237      1.244806      1.04939     2.610338     9.315242     0.018678    0.016747    0.038424    0.084108        100.0
+moneyness_cat  iv_rmse  pr_rmse  iv_coverage    pct_n
+ deep_otm_put 0.028964 0.415979        100.0 0.339471
+      otm_put 0.016937 1.327015        100.0 0.219222
+          atm 0.015697 2.310762        100.0 0.302942
+     otm_call 0.021014 2.106325        100.0 0.109233
+deep_otm_call 0.033925 2.572010        100.0 0.029131
+
+model=Merton  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.022433     0.019463     0.049055     0.114032      1.005139     0.680357     2.689523     10.64393      0.01684    0.013892     0.04076    0.110782        100.0
+moneyness_cat  iv_rmse  pr_rmse  iv_coverage    pct_n
+ deep_otm_put 0.043575 0.545619        100.0 0.184773
+      otm_put 0.027198 0.890231        100.0 0.286810
+          atm 0.024003 2.318215        100.0 0.446740
+     otm_call 0.028519 1.513093        100.0 0.073717
+deep_otm_call 0.051215 0.960974        100.0 0.007960
+^Z
+[1]+  Stopped                    python -m src.diagnostics.fit_summary
+(.venv) [guerrer@GUERRER code]$ cd /home/guerrer/projects/thesis_0DTE/code && source .venv/bin/activate && python -m src.diagnostics.fit_summary
+4
+=== DTE=7  days=918  options=534,416 ===
+
+model=BS  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.090634     0.088544     0.135656     0.257854      3.632096     3.307449      6.36579     20.63312     0.084279    0.081741    0.125298     0.25654    95.178288
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.152916     0.149706     0.214736    85.796967 0.339471
+      otm_put      0.039384     0.038622     0.061770    99.999146 0.219222
+          atm      0.033624     0.031190     0.057578   100.000000 0.302942
+     otm_call      0.045321     0.042052     0.079449   100.000000 0.109233
+deep_otm_call      0.041842     0.034723     0.095045   100.000000 0.029131
+
+model=BS  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.082823     0.081475     0.142967     0.235038      2.168322     1.993803     4.155232    10.536548     0.072912    0.074276    0.122277    0.230149    95.672138
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.195108     0.201472     0.267233    76.584821 0.184773
+      otm_put      0.068665     0.068896     0.111289    99.995207 0.286810
+          atm      0.034458     0.032733     0.061777   100.000000 0.446740
+     otm_call      0.033251     0.029209     0.075755   100.000000 0.073717
+deep_otm_call      0.047988     0.041325     0.123633   100.000000 0.007960
+
+model=Merton  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.018876     0.016913     0.038462     0.084237      1.244806      1.04939     2.610338     9.315242     0.018678    0.016747    0.038424    0.084108        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.024224     0.020787     0.054379        100.0 0.339471
+      otm_put      0.015138     0.013337     0.030716        100.0 0.219222
+          atm      0.013214     0.011094     0.027769        100.0 0.302942
+     otm_call      0.015951     0.014476     0.032981        100.0 0.109233
+deep_otm_call      0.017522     0.013722     0.043013        100.0 0.029131
+
+model=Merton  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.022433     0.019463     0.049055     0.114032      1.005139     0.680357     2.689523     10.64393      0.01684    0.013892     0.04076    0.110782        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.032502     0.026690     0.079485        100.0 0.184773
+      otm_put      0.021905     0.018144     0.050060        100.0 0.286810
+          atm      0.017414     0.012303     0.044059        100.0 0.446740
+     otm_call      0.017103     0.013223     0.044670        100.0 0.073717
+deep_otm_call      0.029941     0.026923     0.061140        100.0 0.007960
+^Z
+[2]+  Stopped                    python -m src.diagnostics.fit_summary
+(.venv) [guerrer@GUERRER code]$ cd /home/guerrer/projects/thesis_0DTE/code && source .venv/bin/activate && python -m src.diagnostics.fit_summary
+
+=== DTE=7  days=918  options=534,416 ===
+
+model=BS  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.090634     0.088544     0.135656     0.257854      3.632096     3.307449      6.36579     20.63312     0.084279    0.081741    0.125298     0.25654    95.178288
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.152916     0.149706     0.214736     0.069339    0.064948    0.116147      0.730196     0.495798     1.686012    85.796967 0.339471
+      otm_put      0.039384     0.038622     0.061770     0.029553    0.029088    0.046552      1.160404     0.857826     2.580030    99.999146 0.219222
+          atm      0.033624     0.031190     0.057578     0.015778    0.014689    0.027374      5.756029     5.311375    10.588835   100.000000 0.302942
+     otm_call      0.045321     0.042052     0.079449     0.011416    0.009526    0.026007      4.071469     3.302437     9.006630   100.000000 0.109233
+deep_otm_call      0.041842     0.034723     0.095045     0.011752    0.008272    0.035766      1.495930     0.763244     4.740082   100.000000 0.029131
+
+model=BS  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.082823     0.081475     0.142967     0.235038      2.168322     1.993803     4.155232    10.536548     0.072912    0.074276    0.122277    0.230149    95.672138
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.195108     0.201472     0.267233     0.036173    0.030187    0.088023      0.245599     0.145107     0.493006    76.584821 0.184773
+      otm_put      0.068665     0.068896     0.111289     0.033651    0.035941    0.049463      0.434811     0.231716     1.263480    99.995207 0.286810
+          atm      0.034458     0.032733     0.061777     0.015035    0.014973    0.025621      3.071345     2.827164     6.058814   100.000000 0.446740
+     otm_call      0.033251     0.029209     0.075755     0.006099    0.004088    0.018619      0.776432     0.509783     2.201517   100.000000 0.073717
+deep_otm_call      0.047988     0.041325     0.123633     0.011991    0.005973    0.043243      0.225787     0.124153     1.017589   100.000000 0.007960
+
+model=Merton  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.018876     0.016913     0.038462     0.084237      1.244806      1.04939     2.610338     9.315242     0.018678    0.016747    0.038424    0.084108        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.024224     0.020787     0.054379     0.022998    0.020126    0.049781      0.256374     0.179522     0.711072        100.0 0.339471
+      otm_put      0.015138     0.013337     0.030716     0.013274    0.011691    0.026886      1.026711     0.769091     2.612228        100.0 0.219222
+          atm      0.013214     0.011094     0.027769     0.012392    0.010559    0.025273      1.870004     1.600567     3.844922        100.0 0.302942
+     otm_call      0.015951     0.014476     0.032981     0.008882    0.006669    0.022728      1.191898     0.908586     3.050772        100.0 0.109233
+deep_otm_call      0.017522     0.013722     0.043013     0.007803    0.005085    0.024937      0.526552     0.213966     1.855310        100.0 0.029131
+
+model=Merton  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.022433     0.019463     0.049055     0.114032      1.005139     0.680357     2.689523     10.64393      0.01684    0.013892     0.04076    0.110782        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.032502     0.026690     0.079485     0.006820    0.004138    0.023317      0.222778     0.118415     0.679972        100.0 0.184773
+      otm_put      0.021905     0.018144     0.050060     0.009792    0.007848    0.025758      0.418913     0.209946     1.292989        100.0 0.286810
+          atm      0.017414     0.012303     0.044059     0.008007    0.007137    0.016155      1.451039     0.900421     4.005610        100.0 0.446740
+     otm_call      0.017103     0.013223     0.044670     0.003571    0.002592    0.009494      0.358887     0.138687     1.147755        100.0 0.073717
+deep_otm_call      0.029941     0.026923     0.061140     0.004951    0.003193    0.013784      0.203454     0.098436     0.803358        100.0 0.007960
+
+model=Heston  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918        0.0435     0.039759     0.076039     0.290854      1.470507     1.416369     2.359218     7.146006     0.041542    0.038635    0.071024    0.255521    99.993638
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.070712     0.064001     0.128519     0.055703    0.051584    0.095533      0.498616     0.364499     1.224298    99.992834 0.339471
+      otm_put      0.021945     0.021810     0.031992     0.017801    0.017805    0.029157      1.421278     1.236564     2.644507   100.000000 0.219222
+          atm      0.013010     0.012288     0.020668     0.011813    0.011489    0.019496      2.219854     2.108493     3.615958   100.000000 0.302942
+     otm_call      0.017120     0.016236     0.030071     0.009040    0.007864    0.018556      0.887616     0.765035     1.731726   100.000000 0.109233
+deep_otm_call      0.021103     0.018586     0.042158     0.008657    0.005604    0.027990      0.382159     0.314574     0.890748    99.865108 0.029131
+
+model=Heston  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.050613     0.042502     0.112523     0.273743      0.787934     0.617441      1.96858     5.239926     0.041567    0.035868    0.092916    0.240884     99.96838
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.120063     0.113915     0.211655     0.035598    0.028607    0.087851      0.196776     0.131229     0.403256    99.940476 0.184773
+      otm_put      0.029787     0.028844     0.053145     0.019296    0.020759    0.030227      0.287727     0.157248     0.915785   100.000000 0.286810
+          atm      0.013553     0.011283     0.030433     0.008210    0.007762    0.015331      1.110660     0.863363     2.873133   100.000000 0.446740
+     otm_call      0.016002     0.012899     0.040162     0.004861    0.002985    0.016038      0.222626     0.105729     0.767363   100.000000 0.073717
+deep_otm_call      0.067829     0.059576     0.148103     0.011951    0.005245    0.064635      0.181950     0.128065     0.438900    97.409326 0.007960
+
+model=Bates  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.007608     0.005901     0.018505     0.062116       0.57728     0.399934     1.616057     6.466523     0.007515    0.005871    0.018058    0.060809        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.008237     0.006228     0.018086     0.007984    0.006077    0.017691      0.151204     0.063544     0.465308        100.0 0.339471
+      otm_put      0.006858     0.004982     0.017163     0.006428    0.004675    0.016325      0.440212     0.244748     1.408842        100.0 0.219222
+          atm      0.006980     0.004772     0.018966     0.006718    0.004689    0.018077      0.935057     0.640730     2.674103        100.0 0.302942
+     otm_call      0.006024     0.004450     0.014918     0.005569    0.004125    0.014305      0.345313     0.168965     1.104562        100.0 0.109233
+deep_otm_call      0.007852     0.006383     0.016544     0.004066    0.002765    0.012681      0.144026     0.079700     0.408379        100.0 0.029131
+
+model=Bates  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.011693     0.008575     0.029697     0.109019      0.605658     0.326213     2.010838     9.248618     0.008167    0.006404    0.018382    0.086101        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.013313     0.009588     0.034233     0.005940    0.003590    0.018864      0.075344     0.033799     0.199239        100.0 0.184773
+      otm_put      0.010267     0.007351     0.027952     0.003899    0.003295    0.008623      0.237580     0.081963     0.825840        100.0 0.286810
+          atm      0.010779     0.006820     0.031832     0.004402    0.003972    0.008536      0.881450     0.458817     2.871318        100.0 0.446740
+     otm_call      0.012725     0.009712     0.029577     0.002828    0.002020    0.007930      0.263058     0.098945     0.746267        100.0 0.073717
+deep_otm_call      0.019245     0.014168     0.055861     0.006323    0.003592    0.021849      0.175280     0.061806     0.742815        100.0 0.007960
+
+model=Mingone  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.033876     0.033064     0.052857     0.156907      1.035231     1.024329     1.655586     4.811917      0.03284    0.032075     0.05062    0.151147        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.055482     0.054300     0.084437     0.043566    0.041747    0.067955      0.362798     0.264510     0.931369        100.0 0.339471
+      otm_put      0.017640     0.017703     0.028192     0.010267    0.009739    0.017863      1.107734     1.016303     2.038409        100.0 0.219222
+          atm      0.010185     0.010070     0.016346     0.009005    0.008778    0.015624      1.534523     1.529578     2.452370        100.0 0.302942
+     otm_call      0.010969     0.010697     0.019069     0.005909    0.005480    0.010594      0.472791     0.419122     0.985177        100.0 0.109233
+deep_otm_call      0.013428     0.010859     0.033404     0.005768    0.004296    0.018879      0.164954     0.119875     0.436462        100.0 0.029131
+
+model=Mingone  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.028602     0.025333     0.057864     0.191003      0.633994     0.611967     1.131265      3.76713     0.027542    0.024823    0.054291    0.185933        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.066257     0.066910     0.105839     0.026400    0.022687    0.061369      0.128063     0.113165     0.206185        100.0 0.184773
+      otm_put      0.019396     0.018743     0.033918     0.013270    0.013521    0.022990      0.335777     0.245999     0.869115        100.0 0.286810
+          atm      0.012732     0.012206     0.022593     0.011227    0.011073    0.020118      0.895811     0.840435     1.655961        100.0 0.446740
+     otm_call      0.013903     0.012493     0.029797     0.003795    0.002717    0.010242      0.204301     0.156554     0.487288        100.0 0.073717
+deep_otm_call      0.027572     0.019923     0.067509     0.007582    0.003888    0.030962      0.133628     0.098593     0.426692        100.0 0.007960
+
+model=Corbetta  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.037013     0.035857     0.057931     0.182201      0.919063     0.909228      1.55257     3.984199     0.036097    0.035055     0.05576    0.164795        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.060960     0.058891     0.093993     0.046678    0.044862    0.073587      0.380284     0.266912     1.011050        100.0 0.339471
+      otm_put      0.019760     0.019934     0.030662     0.011418    0.011016    0.019828      1.370594     1.243282     2.556538        100.0 0.219222
+          atm      0.008704     0.008259     0.017176     0.006976    0.006757    0.013177      1.015014     0.998695     1.909578        100.0 0.302942
+     otm_call      0.009180     0.008633     0.016296     0.004804    0.003965    0.010740      0.425248     0.367131     0.845704        100.0 0.109233
+deep_otm_call      0.013666     0.009381     0.037713     0.006782    0.004810    0.023982      0.130568     0.099738     0.337483        100.0 0.029131
+
+model=Corbetta  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.031007     0.029244     0.060563     0.208778      0.484392     0.446346     0.986928     2.833933     0.029994    0.028485      0.0579     0.19289        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.075414     0.074113     0.116993     0.028217    0.024560    0.066640      0.138410     0.117809     0.217126        100.0 0.184773
+      otm_put      0.022001     0.021162     0.037086     0.015156    0.015785    0.025166      0.366585     0.238495     1.059583        100.0 0.286810
+          atm      0.011454     0.009865     0.025335     0.008151    0.007128    0.017243      0.652118     0.565600     1.436614        100.0 0.446740
+     otm_call      0.011367     0.009081     0.027864     0.003877    0.002924    0.011271      0.163132     0.104843     0.422905        100.0 0.073717
+deep_otm_call      0.032234     0.021899     0.085512     0.008520    0.004431    0.035246      0.130466     0.081299     0.400037        100.0 0.007960
+
+  [SVI] full: No valid observations for model='svi', dte=7, dte1=False. Check that data/calibration/lsc/lsc_raw.csv exists.
+
+  [SVI] 1DTE: No valid observations for model='svi', dte=7, dte1=True. Check that data/calibration/lsc/lsc_raw.csv exists.
+
+=== DTE=30  days=918  options=2,499,438 ===
+
+model=BS  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.089888     0.087232     0.118884     0.195434      8.846227     8.130103    14.342668    36.757705     0.086594    0.083558    0.115826    0.195432    95.713596
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.142097     0.137208     0.185668     0.083318    0.079008    0.115241      3.184816     2.789407     6.447979    88.813979 0.383182
+      otm_put      0.023742     0.022883     0.036436     0.021472    0.020444    0.033506      3.603343     3.109720     6.359856   100.000000 0.182853
+          atm      0.035711     0.035356     0.054948     0.014555    0.013217    0.025518     12.740384    12.416314    21.725259   100.000000 0.255585
+     otm_call      0.052058     0.049957     0.079962     0.010491    0.008206    0.022570     13.742749    12.210277    24.473980   100.000000 0.107512
+deep_otm_call      0.051286     0.047568     0.091152     0.014240    0.012158    0.031243      7.392058     6.059153    17.017569    99.998306 0.070868
+
+model=BS  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.085869     0.082474     0.143625     0.281558       2.67246      2.39488     5.338864    14.526016     0.072483    0.075252    0.118346    0.199577    95.610272
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.195488     0.201947     0.271427     0.034824    0.030115    0.080996      0.258397     0.145347     0.553360     76.24256 0.184773
+      otm_put      0.068009     0.068164     0.112230     0.033655    0.035941    0.049463      0.553379     0.231552     1.855360    100.00000 0.286810
+          atm      0.041266     0.040976     0.068881     0.015035    0.014973    0.025621      3.728764     3.457283     7.191770    100.00000 0.446740
+     otm_call      0.034549     0.032016     0.070158     0.006099    0.004088    0.018619      0.779529     0.559313     1.939907    100.00000 0.073717
+deep_otm_call      0.063839     0.054761     0.139024     0.011991    0.005973    0.043243      0.229952     0.124917     0.633888    100.00000 0.007960
+
+model=Merton  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.026683     0.026032     0.042721     0.107518      3.183591     2.843002     5.775977    27.279832     0.026367    0.025488    0.042657    0.107453        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.037127     0.036147     0.063576     0.036072    0.034565    0.062722      1.491032     1.412829     2.563016        100.0 0.383182
+      otm_put      0.019034     0.017623     0.031001     0.016041    0.015078    0.026782      4.008562     3.658130     6.898527        100.0 0.182853
+          atm      0.014310     0.011213     0.031994     0.012807    0.010450    0.026709      3.747142     3.207180     7.467360        100.0 0.255585
+     otm_call      0.017076     0.015973     0.027748     0.009984    0.007229    0.025044      3.918319     3.384036     7.959904        100.0 0.107512
+deep_otm_call      0.017491     0.016171     0.036744     0.009026    0.006881    0.021474      2.243711     1.722725     6.002258        100.0 0.070868
+
+model=Merton  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.037353     0.032024     0.078799     0.207093       1.56859     1.089911     4.187949    18.799856     0.028191    0.021843    0.073755    0.146342        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.064054     0.056920     0.137025     0.009649    0.006379    0.031249      0.506767     0.336582     1.483378        100.0 0.184773
+      otm_put      0.035234     0.030660     0.078200     0.015326    0.012167    0.039773      0.681179     0.349286     1.865664        100.0 0.286810
+          atm      0.025808     0.017048     0.074938     0.008059    0.007365    0.015057      2.286896     1.430299     6.914918        100.0 0.446740
+     otm_call      0.025605     0.018056     0.066030     0.004432    0.002939    0.014428      0.546070     0.164522     1.792542        100.0 0.073717
+deep_otm_call      0.045388     0.038691     0.129157     0.007843    0.003127    0.032702      0.283348     0.115614     1.132716        100.0 0.007960
+
+model=Heston  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.035814     0.033731        0.056     0.154007      2.914847     2.495424     6.667557    15.721103     0.034587    0.032569    0.054646    0.146483    99.997439
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.054331     0.049561     0.087517     0.050098    0.045608    0.080888      1.937284     1.417269     5.155038    99.993526 0.383182
+      otm_put      0.017831     0.016083     0.037929     0.012998    0.012843    0.019870      2.829009     2.091127     9.142485   100.000000 0.182853
+          atm      0.013403     0.011673     0.027754     0.009786    0.009101    0.017687      4.139918     3.621736     8.392224   100.000000 0.255585
+     otm_call      0.014791     0.013501     0.026897     0.009550    0.008924    0.015765      2.441135     2.027187     4.911191   100.000000 0.107512
+deep_otm_call      0.025024     0.023964     0.045336     0.008193    0.006755    0.018552      2.147088     1.883378     4.406972    99.998871 0.070868
+
+model=Heston  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.057779     0.049233     0.132128      0.31363      1.237418     0.794413     3.678319     8.420233     0.044803      0.0387    0.099214    0.276986     99.93126
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.126766     0.121918     0.231425     0.037115    0.029572    0.090757      0.218810     0.131104     0.451457    99.642857 0.184773
+      otm_put      0.036685     0.034021     0.066664     0.020243    0.021745    0.032252      0.443176     0.205782     1.689338   100.000000 0.286810
+          atm      0.020679     0.014475     0.057048     0.008539    0.007960    0.016290      1.749449     1.090438     5.300389   100.000000 0.446740
+     otm_call      0.024836     0.022174     0.058506     0.005762    0.003722    0.017926      0.357925     0.171229     1.410255   100.000000 0.073717
+deep_otm_call      0.082891     0.077446     0.171929     0.012507    0.006154    0.060737      0.208202     0.140625     0.452313    99.654577 0.007960
+
+model=Bates  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.015822     0.011443     0.039299      0.06137      2.726198     1.279155     9.116752    14.086889     0.011162    0.009957    0.019492    0.060954        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.018081     0.015015     0.039224     0.013145    0.011755    0.022111      1.238619     0.609208     4.196056        100.0 0.383182
+      otm_put      0.014308     0.009065     0.041891     0.007575    0.006426    0.015832      3.039585     1.411185    10.774570        100.0 0.182853
+          atm      0.014061     0.007952     0.045250     0.007862    0.006328    0.017391      4.103771     1.968682    14.156674        100.0 0.255585
+     otm_call      0.011638     0.007184     0.034385     0.007126    0.005929    0.015695      2.219411     1.131475     7.585976        100.0 0.107512
+deep_otm_call      0.008923     0.006872     0.022727     0.005498    0.004743    0.011020      0.762264     0.488842     2.399132        100.0 0.070868
+
+model=Bates  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.023902     0.018221     0.057104     0.129891      1.537522     0.920505     4.660405    11.906883     0.013466    0.010833    0.030174    0.087906        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.019794     0.015154     0.055148     0.007889    0.004704    0.026479      0.119350     0.055097     0.341826        100.0 0.184773
+      otm_put      0.018428     0.013846     0.047249     0.005811    0.004718    0.014076      0.414205     0.177948     1.246189        100.0 0.286810
+          atm      0.024776     0.016397     0.066838     0.006305    0.005541    0.013178      2.169583     1.334438     6.368306        100.0 0.446740
+     otm_call      0.023980     0.020182     0.058161     0.004167    0.002960    0.013369      0.453725     0.188618     1.515979        100.0 0.073717
+deep_otm_call      0.039449     0.032249     0.098043     0.007802    0.003273    0.033541      0.238220     0.098679     0.809662        100.0 0.007960
+
+model=Mingone  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.034776     0.033776        0.053     0.095502       2.18006     2.140872      3.49496     6.504486     0.033924    0.032993     0.05116    0.094251        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.052788     0.051578     0.080339     0.047048    0.046203    0.069388      1.342773     1.240760     2.457162        100.0 0.383182
+      otm_put      0.017759     0.017579     0.026283     0.012723    0.012046    0.020940      2.508575     2.443459     4.116452        100.0 0.182853
+          atm      0.011961     0.011752     0.018158     0.010572    0.010060    0.016690      2.884271     2.816544     4.818585        100.0 0.255585
+     otm_call      0.011946     0.011204     0.020348     0.009525    0.008838    0.016053      1.877203     1.565288     4.122040        100.0 0.107512
+deep_otm_call      0.018986     0.016906     0.034709     0.011329    0.010124    0.021890      1.572771     1.212852     4.256507        100.0 0.070868
+
+model=Mingone  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.041763     0.039085     0.075505     0.196907      1.551793     1.391549     3.152774     6.654966     0.035511    0.033765     0.06169     0.19118        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.052741     0.043322     0.132070     0.024713    0.020319    0.060282      0.166978     0.101329     0.540062        100.0 0.184773
+      otm_put      0.041780     0.038278     0.079833     0.012057    0.011490    0.022398      0.855261     0.733915     2.123495        100.0 0.286810
+          atm      0.030388     0.028422     0.055300     0.023222    0.023042    0.039122      2.095433     1.887709     4.232550        100.0 0.446740
+     otm_call      0.033980     0.031615     0.066593     0.004535    0.003092    0.013638      0.373093     0.224651     1.143805        100.0 0.073717
+deep_otm_call      0.066521     0.064571     0.129016     0.008223    0.004695    0.027245      0.175655     0.136897     0.358096        100.0 0.007960
+
+model=Corbetta  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.032556      0.03226     0.049485     0.106632      1.770298     1.763654     3.009944     5.054157     0.032192    0.031971    0.048648    0.100663        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.051245     0.050510     0.077168     0.046175    0.044907    0.068632      1.623377     1.481309     3.207977        100.0 0.383148
+      otm_put      0.014562     0.014815     0.023225     0.007606    0.007598    0.011562      2.753082     2.810224     4.944712        100.0 0.182791
+          atm      0.005353     0.005115     0.010179     0.004725    0.004614    0.008589      1.204317     1.213135     2.370854        100.0 0.255566
+     otm_call      0.008177     0.007346     0.015589     0.004845    0.004632    0.008467      1.311527     1.073732     2.935827        100.0 0.107584
+deep_otm_call      0.013961     0.012909     0.026377     0.008192    0.007068    0.017276      1.111291     0.991216     2.254940        100.0 0.070912
+
+model=Corbetta  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.031007     0.029244     0.060563     0.208778      0.484392     0.446346     0.986928     2.833933     0.029994    0.028485      0.0579     0.19289        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.075414     0.074113     0.116993     0.028217    0.024560    0.066640      0.138410     0.117809     0.217126        100.0 0.184773
+      otm_put      0.022001     0.021162     0.037086     0.015156    0.015785    0.025166      0.366585     0.238495     1.059583        100.0 0.286810
+          atm      0.011454     0.009865     0.025335     0.008151    0.007128    0.017243      0.652118     0.565600     1.436614        100.0 0.446740
+     otm_call      0.011367     0.009081     0.027864     0.003877    0.002924    0.011271      0.163132     0.104843     0.422905        100.0 0.073717
+deep_otm_call      0.032234     0.021899     0.085512     0.008520    0.004431    0.035246      0.130466     0.081299     0.400037        100.0 0.007960
+
+  [SVI] full: No valid observations for model='svi', dte=30, dte1=False. Check that data/calibration/lsc/lsc_raw.csv exists.
+
+  [SVI] 1DTE: No valid observations for model='svi', dte=30, dte1=True. Check that data/calibration/lsc/lsc_raw.csv exists.
+
+=== DTE=90  days=918  options=4,172,306 ===
+
+model=BS  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.093092     0.090677     0.118707     0.189608     14.291578    12.837693    21.989071    50.641544     0.090368    0.087912     0.11645     0.18899    96.224246
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.135971     0.131604     0.175298     0.086684    0.082383    0.115777      6.497158     6.074384    11.359926    91.243260 0.431172
+      otm_put      0.022857     0.021584     0.034696     0.020131    0.019021    0.031337      6.533412     5.841799    11.918924   100.000000 0.153425
+          atm      0.039743     0.040712     0.059037     0.014458    0.013258    0.024324     18.565038    18.511127    30.083361   100.000000 0.212798
+     otm_call      0.055780     0.054945     0.082044     0.010596    0.008887    0.022017     23.708520    21.607452    38.697392   100.000000 0.096675
+deep_otm_call      0.060001     0.056746     0.093420     0.013361    0.011366    0.027008     19.466599    16.994399    34.447429    99.999095 0.105930
+
+model=BS  dte=90  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.088459     0.082877     0.144926     0.314384      3.080442      2.74095     6.336226    18.387932     0.073477    0.075479    0.120338    0.190766    96.150568
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.194492     0.198960     0.272724     0.035964    0.033146    0.078181      0.262699     0.145328     0.562574    79.174107 0.184773
+      otm_put      0.065556     0.064069     0.109717     0.033655    0.035941    0.049463      0.609558     0.244626     1.972683   100.000000 0.286810
+          atm      0.047153     0.046403     0.077684     0.015035    0.014973    0.025621      4.292782     3.944931     8.375739   100.000000 0.446740
+     otm_call      0.037899     0.035909     0.076181     0.006099    0.004088    0.018619      0.879835     0.652834     1.920223   100.000000 0.073717
+deep_otm_call      0.074844     0.064682     0.157927     0.011343    0.005973    0.043243      0.300266     0.128462     0.938393    99.827288 0.007960
+
+model=Merton  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.031114     0.030313     0.047044     0.121875      5.211543     4.741382     9.380114    43.981342     0.030545    0.029638    0.046367    0.120779        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.042107     0.041511     0.061810     0.040720    0.039839    0.060985      3.669848     3.409094     5.257390        100.0 0.431172
+      otm_put      0.020254     0.017794     0.038765     0.015790    0.014956    0.025675      6.345939     5.698309    10.736879        100.0 0.153425
+          atm      0.015626     0.011290     0.040491     0.013105    0.010044    0.028960      5.039162     4.100043    11.461344        100.0 0.212798
+     otm_call      0.016394     0.015189     0.027775     0.010129    0.007290    0.025689      6.004661     5.205057    11.304751        100.0 0.096675
+deep_otm_call      0.019517     0.018516     0.037811     0.009562    0.006901    0.023374      5.867893     5.063040    12.445437        100.0 0.105930
+
+model=Merton  dte=90  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.040136     0.035367     0.084714     0.253211      1.724113      1.13928     4.948695    22.413786     0.030013    0.025051    0.074947     0.15079        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.069283     0.066098     0.118055     0.012630    0.009324    0.039399      0.520835     0.399392     1.128439        100.0 0.184773
+      otm_put      0.036792     0.033842     0.065525     0.016234    0.013712    0.040688      0.726536     0.406746     2.192779        100.0 0.286810
+          atm      0.028719     0.018151     0.085038     0.008015    0.007202    0.015685      2.561678     1.539826     8.213217        100.0 0.446740
+     otm_call      0.028802     0.020649     0.076603     0.004225    0.002791    0.013396      0.595410     0.160828     1.980346        100.0 0.073717
+deep_otm_call      0.060443     0.055996     0.113404     0.008068    0.003522    0.035135      0.327932     0.130812     1.207892        100.0 0.007960
+
+model=Heston  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.035744     0.033767     0.052853      0.12568      4.909055     3.840767    11.537547    20.862867     0.033345    0.031656    0.049877    0.121849    99.998131
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.049194     0.046298     0.074430     0.046298    0.043424    0.070210      3.783057     2.833298     9.090942    99.995775 0.431172
+      otm_put      0.023316     0.018604     0.050721     0.014415    0.013950    0.022869      5.374254     3.410724    14.572516   100.000000 0.153425
+          atm      0.017388     0.013343     0.042413     0.011243    0.010153    0.020559      6.378986     5.236328    15.119738   100.000000 0.212798
+     otm_call      0.015139     0.012274     0.033204     0.009545    0.008750    0.016820      4.460002     3.235592    11.364527   100.000000 0.096675
+deep_otm_call      0.021911     0.020715     0.036622     0.008945    0.008261    0.017626      4.325143     3.922008     8.715394    99.999547 0.105930
+
+model=Heston  dte=90  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.062867     0.054918     0.130954     0.268923       1.93063     1.371998     5.416715    10.493965     0.047353    0.041477    0.100994     0.22706    99.907889
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.122687     0.116983     0.236606     0.037097    0.029971    0.089813      0.206696     0.127809     0.458959    99.516369 0.184773
+      otm_put      0.040539     0.035883     0.079522     0.021462    0.022907    0.034772      0.654579     0.343717     2.240496   100.000000 0.286810
+          atm      0.031787     0.024017     0.079271     0.009072    0.008593    0.017682      2.713610     1.937590     7.542234   100.000000 0.446740
+     otm_call      0.030749     0.025916     0.072443     0.006684    0.004339    0.021031      0.514763     0.216706     1.852221   100.000000 0.073717
+deep_otm_call      0.090455     0.087024     0.182357     0.012620    0.006362    0.057438      0.244479     0.139849     0.643718    99.654577 0.007960
+
+model=Bates  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918       0.01493     0.012087     0.033146      0.05904      2.604935     1.481314     8.999303    19.169666     0.012269    0.011276    0.018596    0.056553        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.018808     0.016107     0.040162     0.015789    0.014666    0.023207      1.666258     0.914074     6.451564        100.0 0.431172
+      otm_put      0.011300     0.007772     0.033609     0.007352    0.006134    0.014941      3.027259     1.594351    11.140724        100.0 0.153425
+          atm      0.011189     0.007295     0.035458     0.007671    0.006180    0.016209      3.767238     2.129719    13.271011        100.0 0.212798
+     otm_call      0.009541     0.006836     0.028428     0.006868    0.005798    0.013977      2.655486     1.647826     9.341736        100.0 0.096675
+deep_otm_call      0.008196     0.006887     0.017600     0.005881    0.005267    0.010505      1.477826     1.072970     3.867187        100.0 0.105930
+
+model=Bates  dte=90  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.023391     0.018278     0.057052     0.147584      1.431159     1.000448      4.28252    13.513501      0.01357     0.01158    0.027953      0.0769        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.020918     0.015693     0.051093     0.008248    0.004882    0.027938      0.130809     0.058817     0.300790        100.0 0.184773
+      otm_put      0.018608     0.013492     0.052003     0.005548    0.004415    0.013255      0.408306     0.155614     1.351269        100.0 0.286810
+          atm      0.023234     0.016594     0.068378     0.006703    0.006270    0.012506      2.028375     1.372876     6.143572        100.0 0.446740
+     otm_call      0.025577     0.021576     0.061664     0.004354    0.003193    0.012463      0.453789     0.177480     1.557900        100.0 0.073717
+deep_otm_call      0.051951     0.040325     0.105486     0.007420    0.003303    0.034934      0.270078     0.116100     0.936488        100.0 0.007960
+
+model=Mingone  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918      0.048421     0.048111     0.075731     0.102953      5.356239     5.123798     9.513862    13.574225     0.046738    0.046584    0.072528    0.102155        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.068581     0.068239     0.110388     0.057396    0.056245    0.088770      2.655022     2.394464     4.660912        100.0 0.431172
+      otm_put      0.023892     0.023315     0.034114     0.021141    0.020569    0.031034      4.630138     4.463896     8.354815        100.0 0.153425
+          atm      0.019577     0.019279     0.028609     0.016811    0.016237    0.025879      7.234940     6.707889    14.496716        100.0 0.212798
+     otm_call      0.019906     0.018859     0.032096     0.015751    0.014888    0.026667      7.734159     6.642294    16.041913        100.0 0.096675
+deep_otm_call      0.022548     0.019991     0.040399     0.014738    0.013937    0.024026      6.065779     5.124877    12.449413        100.0 0.105930
+
+model=Mingone  dte=90  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    887      0.084026     0.077158     0.153662     0.320708      2.755087     2.439933     5.838948    12.730046     0.044896     0.04148    0.090728    0.159928        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.144452     0.145899     0.258723     0.029187    0.023944    0.073622      0.314681     0.144887     1.251531        100.0 0.184773
+      otm_put      0.073675     0.073040     0.125600     0.019136    0.019291    0.033598      0.818972     0.313136     3.199751        100.0 0.286810
+          atm      0.053481     0.049962     0.101731     0.015905    0.013046    0.037830      3.913291     3.404036     8.898652        100.0 0.446740
+     otm_call      0.072476     0.072900     0.117949     0.004833    0.003298    0.014484      0.589784     0.305846     2.105338        100.0 0.073717
+deep_otm_call      0.094826     0.085416     0.196223     0.007856    0.005151    0.024692      0.241170     0.152069     0.785638        100.0 0.007960
+
+model=Corbetta  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  iv_std_mean  iv_std_p50  iv_std_p95  iv_std_max  iv_coverage
+    918       0.03089     0.030329     0.046196     0.088268      2.326311     2.240132     3.969733      5.93217     0.030631    0.030089    0.045435    0.085027        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_std_mean  iv_std_p50  iv_std_p95  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  iv_coverage    pct_n
+ deep_otm_put      0.045995     0.045050     0.067325     0.043130    0.041824    0.062704      2.611451     2.441036     4.746023        100.0 0.431179
+      otm_put      0.012854     0.013078     0.020199     0.007166    0.007173    0.010720      3.114674     3.146593     5.759659      (.venv) [guerrer@GUERRER code]$ cd /home/guerrer/projects/thesis_0DTE/code && source .venv/bin/activate && python -m src.diagnostics.fit_summary
+
+=== DTE=7  days=918  options=534,416 ===
+
+model=BS  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.090634     0.088544     0.135656     0.257854 0.08989      3.632096     3.307449      6.36579     20.63312 4.060856    95.178288
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.152916     0.149706     0.214736 0.081837      0.730196     0.495798     1.686012 1.136861    85.796967 0.339471
+      otm_put      0.039384     0.038622     0.061770 0.034099      1.160404     0.857826     2.580030 1.559614    99.999146 0.219222
+          atm      0.033624     0.031190     0.057578 0.022991      5.756029     5.311375    10.588835 4.572083   100.000000 0.302942
+     otm_call      0.045321     0.042052     0.079449 0.027509      4.071469     3.302437     9.006630 4.390566   100.000000 0.109233
+deep_otm_call      0.041842     0.034723     0.095045 0.053685      1.495930     0.763244     4.740082 5.318616   100.000000 0.029131
+
+model=BS  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.082823     0.081475     0.142967     0.235038 0.092775      2.168322     1.993803     4.155232    10.536548 2.349809    95.672138
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.195108     0.201472     0.267233 0.079006      0.245599     0.145107     0.493006 0.672429    76.584821 0.184773
+      otm_put      0.068665     0.068896     0.111289 0.046464      0.434811     0.231716     1.263480 0.903150    99.995207 0.286810
+          atm      0.034458     0.032733     0.061777 0.028198      3.071345     2.827164     6.058814 2.839349   100.000000 0.446740
+     otm_call      0.033251     0.029209     0.075755 0.034515      0.776432     0.509783     2.201517 1.281606   100.000000 0.073717
+deep_otm_call      0.047988     0.041325     0.123633 0.062445      0.225787     0.124153     1.017589 0.749944   100.000000 0.007960
+
+model=Merton  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.018876     0.016913     0.038462     0.084237 0.022386      1.244806      1.04939     2.610338     9.315242 1.654425        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.024224     0.020787     0.054379 0.028879      0.256374     0.179522     0.711072 0.405975        100.0 0.339471
+      otm_put      0.015138     0.013337     0.030716 0.016930      1.026711     0.769091     2.612228 1.249418        100.0 0.219222
+          atm      0.013214     0.011094     0.027769 0.015530      1.870004     1.600567     3.844922 2.275734        100.0 0.302942
+     otm_call      0.015951     0.014476     0.032981 0.017418      1.191898     0.908586     3.050772 1.856029        100.0 0.109233
+deep_otm_call      0.017522     0.013722     0.043013 0.029594      0.526552     0.213966     1.855310 2.371738        100.0 0.029131
+
+model=Merton  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.022433     0.019463     0.049055     0.114032 0.029437      1.005139     0.680357     2.689523     10.64393 1.682445        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.032502     0.026690     0.079485 0.033006      0.222778     0.118415     0.679972 0.492761        100.0 0.184773
+      otm_put      0.021905     0.018144     0.050060 0.024385      0.418913     0.209946     1.292989 0.888548        100.0 0.286810
+          atm      0.017414     0.012303     0.044059 0.023666      1.451039     0.900421     4.005610 2.275273        100.0 0.446740
+     otm_call      0.017103     0.013223     0.044670 0.026956      0.358887     0.138687     1.147755 1.472167        100.0 0.073717
+deep_otm_call      0.029941     0.026923     0.061140 0.027158      0.203454     0.098436     0.803358 0.814972        100.0 0.007960
+
+model=Heston  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918        0.0435     0.039759     0.076039     0.290854 0.048113      1.470507     1.416369     2.359218     7.146006 1.709051    99.993638
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.070712     0.064001     0.128519 0.067856      0.498616     0.364499     1.224298 0.749268    99.992834 0.339471
+      otm_put      0.021945     0.021810     0.031992 0.020796      1.421278     1.236564     2.644507 1.299185   100.000000 0.219222
+          atm      0.013010     0.012288     0.020668 0.013979      2.219854     2.108493     3.615958 2.363427   100.000000 0.302942
+     otm_call      0.017120     0.016236     0.030071 0.016833      0.887616     0.765035     1.731726 1.216198   100.000000 0.109233
+deep_otm_call      0.021103     0.018586     0.042158 0.028747      0.382159     0.314574     0.890748 0.804746    99.865108 0.029131
+
+model=Heston  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.050613     0.042502     0.112523     0.273743 0.065223      0.787934     0.617441      1.96858     5.239926 1.063868     99.96838
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.120063     0.113915     0.211655 0.084101      0.196776     0.131229     0.403256 0.392060    99.940476 0.184773
+      otm_put      0.029787     0.028844     0.053145 0.029001      0.287727     0.157248     0.915785 0.508589   100.000000 0.286810
+          atm      0.013553     0.011283     0.030433 0.016956      1.110660     0.863363     2.873133 1.492557   100.000000 0.446740
+     otm_call      0.016002     0.012899     0.040162 0.025335      0.222626     0.105729     0.767363 0.623327   100.000000 0.073717
+deep_otm_call      0.067829     0.059576     0.148103 0.057964      0.181950     0.128065     0.438900 0.320124    97.409326 0.007960
+
+model=Bates  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.007608     0.005901     0.018505     0.062116 0.010333       0.57728     0.399934     1.616057     6.466523 0.968506        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.008237     0.006228     0.018086 0.011004      0.151204     0.063544     0.465308 0.445487        100.0 0.339471
+      otm_put      0.006858     0.004982     0.017163 0.008781      0.440212     0.244748     1.408842 0.813893        100.0 0.219222
+          atm      0.006980     0.004772     0.018966 0.009889      0.935057     0.640730     2.674103 1.409090        100.0 0.302942
+     otm_call      0.006024     0.004450     0.014918 0.010407      0.345313     0.168965     1.104562 0.948078        100.0 0.109233
+deep_otm_call      0.007852     0.006383     0.016544 0.014860      0.144026     0.079700     0.408379 0.864914        100.0 0.029131
+
+model=Bates  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.011693     0.008575     0.029697     0.109019 0.017759      0.605658     0.326213     2.010838     9.248618 1.192243        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.013313     0.009588     0.034233 0.020352      0.075344     0.033799     0.199239 0.263754        100.0 0.184773
+      otm_put      0.010267     0.007351     0.027952 0.014210      0.237580     0.081963     0.825840 0.677826        100.0 0.286810
+          atm      0.010779     0.006820     0.031832 0.016491      0.881450     0.458817     2.871318 1.600205        100.0 0.446740
+     otm_call      0.012725     0.009712     0.029577 0.021050      0.263058     0.098945     0.746267 1.265955        100.0 0.073717
+deep_otm_call      0.019245     0.014168     0.055861 0.030697      0.175280     0.061806     0.742815 0.843889        100.0 0.007960
+
+model=Mingone  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.033876     0.033064     0.052857     0.156907 0.036079      1.035231     1.024329     1.655586     4.811917 1.162977        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.055482     0.054300     0.084437 0.049563      0.362798     0.264510     0.931369 0.483770        100.0 0.339471
+      otm_put      0.017640     0.017703     0.028192 0.012781      1.107734     1.016303     2.038409 0.874468        100.0 0.219222
+          atm      0.010185     0.010070     0.016346 0.010854      1.534523     1.529578     2.452370 1.559467        100.0 0.302942
+     otm_call      0.010969     0.010697     0.019069 0.008907      0.472791     0.419122     0.985177 0.555935        100.0 0.109233
+deep_otm_call      0.013428     0.010859     0.033404 0.015071      0.164954     0.119875     0.436462 0.268415        100.0 0.029131
+
+model=Mingone  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.028602     0.025333     0.057864     0.191003 0.03659      0.633994     0.611967     1.131265      3.76713 0.756111        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.066257     0.066910     0.105839 0.050846      0.128063     0.113165     0.206185 0.170927        100.0 0.184773
+      otm_put      0.019396     0.018743     0.033918 0.020164      0.335777     0.245999     0.869115 0.445149        100.0 0.286810
+          atm      0.012732     0.012206     0.022593 0.014009      0.895811     0.840435     1.655961 1.025700        100.0 0.446740
+     otm_call      0.013903     0.012493     0.029797 0.012440      0.204301     0.156554     0.487288 0.302968        100.0 0.073717
+deep_otm_call      0.027572     0.019923     0.067509 0.035276      0.133628     0.098593     0.426692 0.225520        100.0 0.007960
+
+model=Corbetta  dte=7  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.037013     0.035857     0.057931     0.182201 0.039822      0.919063     0.909228      1.55257     3.984199 0.936502        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.060960     0.058891     0.093993 0.053471      0.380284     0.266912     1.011050 0.515433        100.0 0.339471
+      otm_put      0.019760     0.019934     0.030662 0.014411      1.370594     1.243282     2.556538 1.047627        100.0 0.219222
+          atm      0.008704     0.008259     0.017176 0.008659      1.015014     0.998695     1.909578 1.039023        100.0 0.302942
+     otm_call      0.009180     0.008633     0.016296 0.008717      0.425248     0.367131     0.845704 0.494689        100.0 0.109233
+deep_otm_call      0.013666     0.009381     0.037713 0.016915      0.130568     0.099738     0.337483 0.270641        100.0 0.029131
+
+model=Corbetta  dte=7  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.031007     0.029244     0.060563     0.208778 0.039751      0.484392     0.446346     0.986928     2.833933 0.596664        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.075414     0.074113     0.116993 0.053171      0.138410     0.117809     0.217126 0.188978        100.0 0.184773
+      otm_put      0.022001     0.021162     0.037086 0.023457      0.366585     0.238495     1.059583 0.523013        100.0 0.286810
+          atm      0.011454     0.009865     0.025335 0.011403      0.652118     0.565600     1.436614 0.704079        100.0 0.446740
+     otm_call      0.011367     0.009081     0.027864 0.016043      0.163132     0.104843     0.422905 0.365403        100.0 0.073717
+deep_otm_call      0.032234     0.021899     0.085512 0.041812      0.130466     0.081299     0.400037 0.271918        100.0 0.007960
+
+  [SVI] full: No valid observations for model='svi', dte=7, dte1=False. Check that data/calibration/lsc/lsc_raw.csv exists.
+
+  [SVI] 1DTE: No valid observations for model='svi', dte=7, dte1=True. Check that data/calibration/lsc/lsc_raw.csv exists.
+
+=== DTE=30  days=918  options=2,499,438 ===
+
+model=BS  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  pr_std  iv_coverage
+    918      0.089888     0.087232     0.118884     0.195434 0.08904      8.846227     8.130103    14.342668    36.757705 9.12787    95.713596
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95    pr_std  iv_coverage    pct_n
+ deep_otm_put      0.142097     0.137208     0.185668 0.087291      3.184816     2.789407     6.447979  2.780587    88.813979 0.383182
+      otm_put      0.023742     0.022883     0.036436 0.024737      3.603343     3.109720     6.359856  4.161122   100.000000 0.182853
+          atm      0.035711     0.035356     0.054948 0.020765     12.740384    12.416314    21.725259  8.582929   100.000000 0.255585
+     otm_call      0.052058     0.049957     0.079962 0.022328     13.742749    12.210277    24.473980  9.924741   100.000000 0.107512
+deep_otm_call      0.051286     0.047568     0.091152 0.036233      7.392058     6.059153    17.017569 10.130783    99.998306 0.070868
+
+model=BS  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.085869     0.082474     0.143625     0.281558 0.095824       2.67246      2.39488     5.338864    14.526016 2.996386    95.610272
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.195488     0.201947     0.271427 0.077956      0.258397     0.145347     0.553360 0.816511     76.24256 0.184773
+      otm_put      0.068009     0.068164     0.112230 0.049054      0.553379     0.231552     1.855360 1.467412    100.00000 0.286810
+          atm      0.041266     0.040976     0.068881 0.036436      3.728764     3.457283     7.191770 3.750709    100.00000 0.446740
+     otm_call      0.034549     0.032016     0.070158 0.041420      0.779529     0.559313     1.939907 1.659188    100.00000 0.073717
+deep_otm_call      0.063839     0.054761     0.139024 0.053439      0.229952     0.124917     0.633888 0.773353    100.00000 0.007960
+
+model=Merton  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.026683     0.026032     0.042721     0.107518 0.028639      3.183591     2.843002     5.775977    27.279832 3.980659        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.037127     0.036147     0.063576 0.037920      1.491032     1.412829     2.563016 1.750866        100.0 0.383182
+      otm_put      0.019034     0.017623     0.031001 0.018375      4.008562     3.658130     6.898527 3.436217        100.0 0.182853
+          atm      0.014310     0.011213     0.031994 0.017166      3.747142     3.207180     7.467360 4.519710        100.0 0.255585
+     otm_call      0.017076     0.015973     0.027748 0.017489      3.918319     3.384036     7.959904 4.477491        100.0 0.107512
+deep_otm_call      0.017491     0.016171     0.036744 0.023775      2.243711     1.722725     6.002258 5.493545        100.0 0.070868
+
+model=Merton  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.037353     0.032024     0.078799     0.207093 0.048769       1.56859     1.089911     4.187949    18.799856 2.846257        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.064054     0.056920     0.137025 0.045457      0.506767     0.336582     1.483378 0.686279        100.0 0.184773
+      otm_put      0.035234     0.030660     0.078200 0.037242      0.681179     0.349286     1.865664 1.600568        100.0 0.286810
+          atm      0.025808     0.017048     0.074938 0.037547      2.286896     1.430299     6.914918 3.793029        100.0 0.446740
+     otm_call      0.025605     0.018056     0.066030 0.043501      0.546070     0.164522     1.792542 2.527510        100.0 0.073717
+deep_otm_call      0.045388     0.038691     0.129157 0.053226      0.283348     0.115614     1.132716 1.285617        100.0 0.007960
+
+model=Heston  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.035814     0.033731        0.056     0.154007 0.038142      2.914847     2.495424     6.667557    15.721103 3.466755    99.997439
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.054331     0.049561     0.087517 0.054924      1.937284     1.417269     5.155038 2.254016    99.993526 0.383182
+      otm_put      0.017831     0.016083     0.037929 0.016753      2.829009     2.091127     9.142485 3.110986   100.000000 0.182853
+          atm      0.013403     0.011673     0.027754 0.014404      4.139918     3.621736     8.392224 4.474788   100.000000 0.255585
+     otm_call      0.014791     0.013501     0.026897 0.014674      2.441135     2.027187     4.911191 2.813337   100.000000 0.107512
+deep_otm_call      0.025024     0.023964     0.045336 0.017900      2.147088     1.883378     4.406972 1.862644    99.998871 0.070868
+
+model=Heston  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.057779     0.049233     0.132128      0.31363 0.074307      1.237418     0.794413     3.678319     8.420233 1.770558     99.93126
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.126766     0.121918     0.231425 0.095718      0.218810     0.131104     0.451457 0.891650    99.642857 0.184773
+      otm_put      0.036685     0.034021     0.066664 0.038345      0.443176     0.205782     1.689338 0.768764   100.000000 0.286810
+          atm      0.020679     0.014475     0.057048 0.026642      1.749449     1.090438     5.300389 2.469978   100.000000 0.446740
+     otm_call      0.024836     0.022174     0.058506 0.031572      0.357925     0.171229     1.410255 0.836763   100.000000 0.073717
+deep_otm_call      0.082891     0.077446     0.171929 0.058307      0.208202     0.140625     0.452313 0.339083    99.654577 0.007960
+
+model=Bates  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.015822     0.011443     0.039299      0.06137 0.017511      2.726198     1.279155     9.116752    14.086889 3.890728        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.018081     0.015015     0.039224 0.019063      1.238619     0.609208     4.196056 1.830285        100.0 0.383182
+      otm_put      0.014308     0.009065     0.041891 0.016660      3.039585     1.411185    10.774570 4.230043        100.0 0.182853
+          atm      0.014061     0.007952     0.045250 0.017831      4.103771     1.968682    14.156674 5.786579        100.0 0.255585
+     otm_call      0.011638     0.007184     0.034385 0.014420      2.219411     1.131475     7.585976 3.059312        100.0 0.107512
+deep_otm_call      0.008923     0.006872     0.022727 0.011717      0.762264     0.488842     2.399132 1.410473        100.0 0.070868
+
+model=Bates  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.023902     0.018221     0.057104     0.129891 0.030558      1.537522     0.920505     4.660405    11.906883 2.208368        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.019794     0.015154     0.055148 0.029756      0.119350     0.055097     0.341826 0.415305        100.0 0.184773
+      otm_put      0.018428     0.013846     0.047249 0.024214      0.414205     0.177948     1.246189 0.980877        100.0 0.286810
+          atm      0.024776     0.016397     0.066838 0.031711      2.169583     1.334438     6.368306 3.060327        100.0 0.446740
+     otm_call      0.023980     0.020182     0.058161 0.032936      0.453725     0.188618     1.515979 1.575127        100.0 0.073717
+deep_otm_call      0.039449     0.032249     0.098043 0.041382      0.238220     0.098679     0.809662 0.963402        100.0 0.007960
+
+model=Mingone  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.034776     0.033776        0.053     0.095502 0.036378       2.18006     2.140872      3.49496     6.504486 2.373645        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.052788     0.051578     0.080339 0.051248      1.342773     1.240760     2.457162 1.424367        100.0 0.383182
+      otm_put      0.017759     0.017579     0.026283 0.014473      2.508575     2.443459     4.116452 2.184126        100.0 0.182853
+          atm      0.011961     0.011752     0.018158 0.012109      2.884271     2.816544     4.818585 2.953788        100.0 0.255585
+     otm_call      0.011946     0.011204     0.020348 0.012864      1.877203     1.565288     4.122040 2.184685        100.0 0.107512
+deep_otm_call      0.018986     0.016906     0.034709 0.020042      1.572771     1.212852     4.256507 1.898944        100.0 0.070868
+
+model=Mingone  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.041763     0.039085     0.075505     0.196907 0.048025      1.551793     1.391549     3.152774     6.654966 1.770942        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.052741     0.043322     0.132070 0.065653      0.166978     0.101329     0.540062 0.370505        100.0 0.184773
+      otm_put      0.041780     0.038278     0.079833 0.035598      0.855261     0.733915     2.123495 0.820376        100.0 0.286810
+          atm      0.030388     0.028422     0.055300 0.033707      2.095433     1.887709     4.232550 2.449940        100.0 0.446740
+     otm_call      0.033980     0.031615     0.066593 0.022366      0.373093     0.224651     1.143805 0.717376        100.0 0.073717
+deep_otm_call      0.066521     0.064571     0.129016 0.051757      0.175655     0.136897     0.358096 0.335784        100.0 0.007960
+
+model=Corbetta  dte=30  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.032556      0.03226     0.049485     0.106632 0.034498      1.770298     1.763654     3.009944     5.054157 1.720114        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.051245     0.050510     0.077168 0.049642      1.623377     1.481309     3.207977 1.666282        100.0 0.383148
+      otm_put      0.014562     0.014815     0.023225 0.009543      2.753082     2.810224     4.944712 1.894978        100.0 0.182791
+          atm      0.005353     0.005115     0.010179 0.005693      1.204317     1.213135     2.370854 1.350952        100.0 0.255566
+     otm_call      0.008177     0.007346     0.015589 0.006867      1.311527     1.073732     2.935827 1.205528        100.0 0.107584
+deep_otm_call      0.013961     0.012909     0.026377 0.011258      1.111291     0.991216     2.254940 0.892462        100.0 0.070912
+
+model=Corbetta  dte=30  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.031007     0.029244     0.060563     0.208778 0.039751      0.484392     0.446346     0.986928     2.833933 0.596664        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.075414     0.074113     0.116993 0.053171      0.138410     0.117809     0.217126 0.188978        100.0 0.184773
+      otm_put      0.022001     0.021162     0.037086 0.023457      0.366585     0.238495     1.059583 0.523013        100.0 0.286810
+          atm      0.011454     0.009865     0.025335 0.011403      0.652118     0.565600     1.436614 0.704079        100.0 0.446740
+     otm_call      0.011367     0.009081     0.027864 0.016043      0.163132     0.104843     0.422905 0.365403        100.0 0.073717
+deep_otm_call      0.032234     0.021899     0.085512 0.041812      0.130466     0.081299     0.400037 0.271918        100.0 0.007960
+
+  [SVI] full: No valid observations for model='svi', dte=30, dte1=False. Check that data/calibration/lsc/lsc_raw.csv exists.
+
+  [SVI] 1DTE: No valid observations for model='svi', dte=30, dte1=True. Check that data/calibration/lsc/lsc_raw.csv exists.
+
+=== DTE=90  days=918  options=4,172,306 ===
+
+model=BS  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max    pr_std  iv_coverage
+    918      0.093092     0.090677     0.118707     0.189608 0.092269     14.291578    12.837693    21.989071    50.641544 14.518056    96.224246
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95    pr_std  iv_coverage    pct_n
+ deep_otm_put      0.135971     0.131604     0.175298 0.088910      6.497158     6.074384    11.359926  5.242329    91.243260 0.431172
+      otm_put      0.022857     0.021584     0.034696 0.024429      6.533412     5.841799    11.918924  6.982060   100.000000 0.153425
+          atm      0.039743     0.040712     0.059037 0.021844     18.565038    18.511127    30.083361 12.230145   100.000000 0.212798
+     otm_call      0.055780     0.054945     0.082044 0.021330     23.708520    21.607452    38.697392 15.674144   100.000000 0.096675
+deep_otm_call      0.060001     0.056746     0.093420 0.029360     19.466599    16.994399    34.447429 16.879404    99.999095 0.105930
+
+model=BS  dte=90  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max  iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.088459     0.082877     0.144926     0.314384 0.09996      3.080442      2.74095     6.336226    18.387932 3.526955    96.150568
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.194492     0.198960     0.272724 0.079845      0.262699     0.145328     0.562574 0.872091    79.174107 0.184773
+      otm_put      0.065556     0.064069     0.109717 0.051002      0.609558     0.244626     1.972683 1.775830   100.000000 0.286810
+          atm      0.047153     0.046403     0.077684 0.042004      4.292782     3.944931     8.375739 4.424445   100.000000 0.446740
+     otm_call      0.037899     0.035909     0.076181 0.047580      0.879835     0.652834     1.920223 2.193654   100.000000 0.073717
+deep_otm_call      0.074844     0.064682     0.157927 0.056575      0.300266     0.128462     0.938393 1.130237    99.827288 0.007960
+
+model=Merton  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.031114     0.030313     0.047044     0.121875 0.032432      5.211543     4.741382     9.380114    43.981342 6.325006        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.042107     0.041511     0.061810 0.041767      3.669848     3.409094     5.257390 3.957218        100.0 0.431172
+      otm_put      0.020254     0.017794     0.038765 0.019504      6.345939     5.698309    10.736879 5.312009        100.0 0.153425
+          atm      0.015626     0.011290     0.040491 0.019161      5.039162     4.100043    11.461344 6.194384        100.0 0.212798
+     otm_call      0.016394     0.015189     0.027775 0.017978      6.004661     5.205057    11.304751 6.646357        100.0 0.096675
+deep_otm_call      0.019517     0.018516     0.037811 0.021593      5.867893     5.063040    12.445437 8.920758        100.0 0.105930
+
+model=Merton  dte=90  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max  pr_std  iv_coverage
+    887      0.040136     0.035367     0.084714     0.253211 0.053572      1.724113      1.13928     4.948695    22.413786 3.30721        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.069283     0.066098     0.118055 0.044954      0.520835     0.399392     1.128439 0.757911        100.0 0.184773
+      otm_put      0.036792     0.033842     0.065525 0.040651      0.726536     0.406746     2.192779 1.928488        100.0 0.286810
+          atm      0.028719     0.018151     0.085038 0.043198      2.561678     1.539826     8.213217 4.405137        100.0 0.446740
+     otm_call      0.028802     0.020649     0.076603 0.049338      0.595410     0.160828     1.980346 2.848215        100.0 0.073717
+deep_otm_call      0.060443     0.055996     0.113404 0.058144      0.327932     0.130812     1.207892 1.368317        100.0 0.007960
+
+model=Heston  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.035744     0.033767     0.052853      0.12568 0.037435      4.909055     3.840767    11.537547    20.862867 5.466482    99.998131
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.049194     0.046298     0.074430 0.050962      3.783057     2.833298     9.090942 3.982791    99.995775 0.431172
+      otm_put      0.023316     0.018604     0.050721 0.020813      5.374254     3.410724    14.572516 5.660779   100.000000 0.153425
+          atm      0.017388     0.013343     0.042413 0.019644      6.378986     5.236328    15.119738 7.679554   100.000000 0.212798
+     otm_call      0.015139     0.012274     0.033204 0.015996      4.460002     3.235592    11.364527 5.208318   100.000000 0.096675
+deep_otm_call      0.021911     0.020715     0.036622 0.015879      4.325143     3.922008     8.715394 3.706673    99.999547 0.105930
+
+model=Heston  dte=90  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.062867     0.054918     0.130954     0.268923 0.080367       1.93063     1.371998     5.416715    10.493965 2.430033    99.907889
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.122687     0.116983     0.236606 0.096813      0.206696     0.127809     0.458959 0.504631    99.516369 0.184773
+      otm_put      0.040539     0.035883     0.079522 0.045350      0.654579     0.343717     2.240496 1.051453   100.000000 0.286810
+          atm      0.031787     0.024017     0.079271 0.034799      2.713610     1.937590     7.542234 3.299304   100.000000 0.446740
+     otm_call      0.030749     0.025916     0.072443 0.041426      0.514763     0.216706     1.852221 1.173621   100.000000 0.073717
+deep_otm_call      0.090455     0.087024     0.182357 0.056495      0.244479     0.139849     0.643718 0.554063    99.654577 0.007960
+
+model=Bates  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918       0.01493     0.012087     0.033146      0.05904 0.016494      2.604935     1.481314     8.999303    19.169666 3.977263        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.018808     0.016107     0.040162 0.019650      1.666258     0.914074     6.451564 2.662775        100.0 0.431172
+      otm_put      0.011300     0.007772     0.033609 0.014338      3.027259     1.594351    11.140724 4.803481        100.0 0.153425
+          atm      0.011189     0.007295     0.035458 0.014771      3.767238     2.129719    13.271011 5.823110        100.0 0.212798
+     otm_call      0.009541     0.006836     0.028428 0.012168      2.655486     1.647826     9.341736 3.657093        100.0 0.096675
+deep_otm_call      0.008196     0.006887     0.017600 0.009826      1.477826     1.072970     3.867187 1.921802        100.0 0.105930
+
+model=Bates  dte=90  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.023391     0.018278     0.057052     0.147584 0.031263      1.431159     1.000448      4.28252    13.513501 2.178189        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.020918     0.015693     0.051093 0.031105      0.130809     0.058817     0.300790 0.501499        100.0 0.184773
+      otm_put      0.018608     0.013492     0.052003 0.025910      0.408306     0.155614     1.351269 1.117499        100.0 0.286810
+          atm      0.023234     0.016594     0.068378 0.030828      2.028375     1.372876     6.143572 3.003247        100.0 0.446740
+     otm_call      0.025577     0.021576     0.061664 0.034323      0.453789     0.177480     1.557900 1.629895        100.0 0.073717
+deep_otm_call      0.051951     0.040325     0.105486 0.038634      0.270078     0.116100     0.936488 0.969347        100.0 0.007960
+
+model=Mingone  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918      0.048421     0.048111     0.075731     0.102953 0.050682      5.356239     5.123798     9.513862    13.574225 5.766738        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.068581     0.068239     0.110388 0.064391      2.655022     2.394464     4.660912 2.739549        100.0 0.431172
+      otm_put      0.023892     0.023315     0.034114 0.022963      4.630138     4.463896     8.354815 4.354623        100.0 0.153425
+          atm      0.019577     0.019279     0.028609 0.019968      7.234940     6.707889    14.496716 7.600917        100.0 0.212798
+     otm_call      0.019906     0.018859     0.032096 0.020710      7.734159     6.642294    16.041913 7.753201        100.0 0.096675
+deep_otm_call      0.022548     0.019991     0.040399 0.022185      6.065779     5.124877    12.449413 5.674984        100.0 0.105930
+
+model=Mingone  dte=90  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.084026     0.077158     0.153662     0.320708 0.080169      2.755087     2.439933     5.838948    12.730046 3.163917        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.144452     0.145899     0.258723 0.129670      0.314681     0.144887     1.251531 0.745756        100.0 0.184773
+      otm_put      0.073675     0.073040     0.125600 0.073129      0.818972     0.313136     3.199751 1.582286        100.0 0.286810
+          atm      0.053481     0.049962     0.101731 0.042783      3.913291     3.404036     8.898652 4.022505        100.0 0.446740
+     otm_call      0.072476     0.072900     0.117949 0.039754      0.589784     0.305846     2.105338 1.276404        100.0 0.073717
+deep_otm_call      0.094826     0.085416     0.196223 0.046414      0.241170     0.152069     0.785638 0.471908        100.0 0.007960
+
+model=Corbetta  dte=90  sample=full  n_days=918
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    918       0.03089     0.030329     0.046196     0.088268 0.032449      2.326311     2.240132     3.969733      5.93217 2.228516        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.045995     0.045050     0.067325 0.045575      2.611451     2.441036     4.746023 2.497666        100.0 0.431179
+      otm_put      0.012854     0.013078     0.020199 0.008813      3.114674     3.146593     5.759659 2.204716        100.0 0.153376
+          atm      0.004662     0.004488     0.008785 0.005059      1.246440     1.259056     2.447850 1.454426        100.0 0.212760
+     otm_call      0.006979     0.006293     0.013141 0.006412      1.507291     1.306492     3.195177 1.553777        100.0 0.096727
+deep_otm_call      0.012453     0.011602     0.023483 0.009741      1.767170     1.570206     3.530151 1.473315        100.0 0.105959
+
+model=Corbetta  dte=90  sample=1DTE  n_days=887
+ n_days  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95  iv_rmse_max   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95  pr_rmse_max   pr_std  iv_coverage
+    887      0.031007     0.029244     0.060563     0.208778 0.039751      0.484392     0.446346     0.986928     2.833933 0.596664        100.0
+moneyness_cat  iv_rmse_mean  iv_rmse_p50  iv_rmse_p95   iv_std  pr_rmse_mean  pr_rmse_p50  pr_rmse_p95   pr_std  iv_coverage    pct_n
+ deep_otm_put      0.075414     0.074113     0.116993 0.053171      0.138410     0.117809     0.217126 0.188978        100.0 0.184773
+      otm_put      0.022001     0.021162     0.037086 0.023457      0.366585     0.238495     1.059583 0.523013        100.0 0.286810
+          atm      0.011454     0.009865     0.025335 0.011403      0.652118     0.565600     1.436614 0.704079        100.0 0.446740
+     otm_call      0.011367     0.009081     0.027864 0.016043      0.163132     0.104843     0.422905 0.365403        100.0 0.073717
+deep_otm_call      0.032234     0.021899     0.085512 0.041812      0.130466     0.081299     0.400037 0.271918        100.0 0.007960456432

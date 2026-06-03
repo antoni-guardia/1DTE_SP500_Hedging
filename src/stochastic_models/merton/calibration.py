@@ -1,5 +1,6 @@
 import numpy as np
 from src.utils.abstract_calibration import BaseModelCalibrator
+from src.utils.degeneracy import merton_is_degenerate
 from src.stochastic_models.merton.pricer import (
     jd_pricer_surface,
     jd_pricer_surface_batch,
@@ -14,6 +15,9 @@ from src.global_variables import (
     MERTON_BOUNDS,
     MERTON_OPTI_MAX_ITER,
     MERTON_OPTI_TOL,
+    MERTON_DE_MAX_ITER,
+    MERTON_DE_TOL,
+    DEGENERACY_DE_POPSIZE_FACTOR,
 )
 
 
@@ -32,6 +36,8 @@ class MertonCalibrator(BaseModelCalibrator):
             tol=MERTON_OPTI_TOL,
             poor_fit_threshold=POOR_FIT_THRESHOLD,
             seed=N_SEED,
+            de_max_iter=MERTON_DE_MAX_ITER,
+            de_tol=MERTON_DE_TOL,
         )
 
     def model_name(self):
@@ -63,6 +69,23 @@ class MertonCalibrator(BaseModelCalibrator):
             "mu_j": params[2],
             "delta_j": params[3],
         }
+
+    def calibrate_day(self, args, x0, force_de=False, force_de_reason=None):
+        self._degeneracy_de = False
+        if x0 is not None and not force_de:
+            if merton_is_degenerate(self.param_dict(x0), self.bounds):
+                force_de = True
+                force_de_reason = "degeneracy"
+                self._degeneracy_de = True
+        return super().calibrate_day(
+            args, x0, force_de=force_de, force_de_reason=force_de_reason
+        )
+
+    def _de_batch(self, args, x0=None):
+        if x0 is not None and merton_is_degenerate(self.param_dict(x0), self.bounds):
+            x0 = None
+        popsize_factor = DEGENERACY_DE_POPSIZE_FACTOR if getattr(self, "_degeneracy_de", False) else 8
+        return super()._de_batch(args, x0=x0, popsize_factor=popsize_factor)
 
     def price_surface(self, params, groups, IV=False):
         sigma, lambda_j, mu_j, delta_j = params

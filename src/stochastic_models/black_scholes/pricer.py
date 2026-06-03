@@ -72,20 +72,23 @@ def bs_price(F, K, T, r, sigma, option_type):
         raise ValueError(f"option_type must be 'call' or 'put', got '{option_type}'")
 
 
-def bs_forward_delta(F, K, T, r, sigma, option_type):
+def bs_delta(F, K, T, r, sigma, option_type):
     """
-    Black-Scholes forward delta   in forward-price parametrization.
+    Black-Scholes spot delta  ∂C/∂S  in the BCC97 parameterisation (no dividends).
+
+    With F = S · e^{r T} and no carry, spot delta equals N(d₁) for calls and
+    N(d₁) − 1 for puts — no discount factor.
 
     Parameters
     ----------
     F : float or np.ndarray
-        Forward price.
+        Forward price  F = S · e^{r T}.
     K : float
         Strike price.
     T : float
         Time to maturity (in years).
     r : float
-        Risk-free rate (used for discounting).
+        Risk-free rate (used only to form d₁ via F).
     sigma : float
         Volatility.
     option_type : str
@@ -94,7 +97,7 @@ def bs_forward_delta(F, K, T, r, sigma, option_type):
     Returns
     -------
     float or np.ndarray
-        Forward delta.
+        Spot delta ∂C/∂S.
     """
     if T <= 0:
         if option_type == "call":
@@ -106,13 +109,12 @@ def bs_forward_delta(F, K, T, r, sigma, option_type):
                 f"option_type must be 'call' or 'put', got '{option_type}'"
             )
 
-    disc = np.exp(-r * T)
     d1, _ = _bs_d1_d2(F, K, T, sigma)
 
     if option_type == "call":
-        return disc * norm.cdf(d1)
+        return norm.cdf(d1)
     elif option_type == "put":
-        return disc * (norm.cdf(d1) - 1.0)
+        return norm.cdf(d1) - 1.0
     else:
         raise ValueError(f"option_type must be 'call' or 'put', got '{option_type}'")
 
@@ -172,17 +174,17 @@ def _bs_price_vec(F, K, T, r, sigma, is_call):
     return np.where(is_call, call_price, put_price)
 
 
-def bs_price_and_forward_delta(F, K, T, r, sigma, option_type):
+def bs_price_and_delta(F, K, T, r, sigma, option_type):
     """
-    Jointly computes Black-Scholes price and forward delta.
+    Jointly computes Black-Scholes price and spot delta ∂C/∂S.
 
-    More efficient than calling bs_price and bs_forward_delta separately
-    because d1, d2, and norm.cdf evaluations are shared.
+    More efficient than calling bs_price and bs_delta separately because d1,
+    d2, and norm.cdf evaluations are shared.
 
     Parameters
     ----------
     F : float or np.ndarray
-        Forward price.
+        Forward price  F = S · e^{r T}.
     K : float
         Strike price.
     T : float
@@ -197,7 +199,8 @@ def bs_price_and_forward_delta(F, K, T, r, sigma, option_type):
     Returns
     -------
     price : float or np.ndarray
-    forward_delta : float or np.ndarray
+    delta : float or np.ndarray
+        Spot delta ∂C/∂S = N(d₁) for calls, N(d₁) − 1 for puts.
     """
     if T <= 0:
         if option_type == "call":
@@ -216,12 +219,12 @@ def bs_price_and_forward_delta(F, K, T, r, sigma, option_type):
     if option_type == "call":
         cdf_d1 = norm.cdf(d1)
         price = disc * F * cdf_d1 - disc_K * norm.cdf(d2)
-        fwd_delta = disc * cdf_d1
+        delta = cdf_d1
     elif option_type == "put":
         cdf_neg_d1 = norm.cdf(-d1)
         price = disc_K * norm.cdf(-d2) - disc * F * cdf_neg_d1
-        fwd_delta = -disc * cdf_neg_d1
+        delta = -cdf_neg_d1  # N(d1) - 1 = -N(-d1)
     else:
         raise ValueError(f"option_type must be 'call' or 'put', got '{option_type}'")
 
-    return price, fwd_delta
+    return price, delta

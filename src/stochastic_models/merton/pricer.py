@@ -3,7 +3,7 @@ from scipy.stats import poisson
 
 from src.stochastic_models.black_scholes.pricer import (
     bs_price,
-    bs_price_and_forward_delta,
+    bs_price_and_delta,
 )
 from src.global_variables import MERTON_N_SUM
 
@@ -126,16 +126,16 @@ def _jd_core_dual(
     N=MERTON_N_SUM,
 ):
     """
-    Vectorized core pricing engine for Merton jump-diffusion (price and forward delta).
+    Vectorized core pricing engine for Merton jump-diffusion (price and spot delta).
 
     Returns
     -------
     price : np.ndarray
-    fwd_delta : np.ndarray
-        Forward delta.
+    delta : np.ndarray
+        Spot delta ∂C/∂S.
     """
     if T <= 0:
-        p, d = bs_price_and_forward_delta(F, K, 0.0, r, sigma, option_type)
+        p, d = bs_price_and_delta(F, K, 0.0, r, sigma, option_type)
         return np.atleast_1d(np.asarray(p, dtype=float)), np.atleast_1d(
             np.asarray(d, dtype=float)
         )
@@ -146,7 +146,9 @@ def _jd_core_dual(
     F_n_adjust = np.exp((r_n - r) * T)  # shape (N+1,)
     F_n_2d = F_arr[:, None] * F_n_adjust[None, :]  # shape (M, N+1)
 
-    bs_prices, bs_fwd_deltas = bs_price_and_forward_delta(
+    # bs_price_and_delta returns spot delta N(d1_n) for each term; since
+    # F_n = S · e^{r_n T}, ∂C_Merton/∂S = Σ w_n · N(d1_n) directly.
+    bs_prices, bs_spot_deltas = bs_price_and_delta(
         F_n_2d,
         K,
         T,
@@ -156,10 +158,9 @@ def _jd_core_dual(
     )
 
     price = bs_prices @ w_n
+    delta = bs_spot_deltas @ w_n
 
-    fwd_delta = (bs_fwd_deltas * F_n_adjust[None, :]) @ w_n
-
-    return price, fwd_delta
+    return price, delta
 
 
 def jd_pricer(
@@ -212,7 +213,7 @@ def jd_pricer(
     return result
 
 
-def jd_forward_delta(
+def jd_delta(
     F,
     K,
     T,
@@ -225,12 +226,12 @@ def jd_forward_delta(
     N=MERTON_N_SUM,
 ):
     """
-    Merton JD forward delta.
+    Merton JD spot delta  ∂C/∂S.
 
     Parameters
     ----------
     F : float or np.ndarray
-        Forward price.
+        Forward price  F = S · e^{r T}.
     K : float
         Strike price.
     T : float
@@ -249,18 +250,18 @@ def jd_forward_delta(
     Returns
     -------
     float or np.ndarray
-        Forward delta.
+        Spot delta ∂C/∂S.
     """
-    _, fwd_delta = _jd_core_dual(
+    _, delta = _jd_core_dual(
         F, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, N
     )
 
     if np.ndim(F) == 0:
-        return float(fwd_delta[0])
-    return fwd_delta
+        return float(delta[0])
+    return delta
 
 
-def jd_price_and_forward_delta(
+def jd_price_and_delta(
     F,
     K,
     T,
@@ -273,12 +274,12 @@ def jd_price_and_forward_delta(
     N=MERTON_N_SUM,
 ):
     """
-    Jointly computes Merton jump-diffusion price and forward delta.
+    Jointly computes Merton jump-diffusion price and spot delta ∂C/∂S.
 
     Parameters
     ----------
     F : float or np.ndarray
-        Forward price.
+        Forward price  F = S · e^{r T}.
     K : float
         Strike price.
     T : float
@@ -297,15 +298,16 @@ def jd_price_and_forward_delta(
     Returns
     -------
     price : float or np.ndarray
-    fwd_delta : float or np.ndarray
+    delta : float or np.ndarray
+        Spot delta ∂C/∂S.
     """
-    price, fwd_delta = _jd_core_dual(
+    price, delta = _jd_core_dual(
         F, K, T, r, sigma, option_type, lambda_j, mu_j, delta_j, N
     )
 
     if np.ndim(F) == 0:
-        return float(price[0]), float(fwd_delta[0])
-    return price, fwd_delta
+        return float(price[0]), float(delta[0])
+    return price, delta
 
 
 def jd_pricer_surface(groups, sigma, lambda_j, mu_j, delta_j):
