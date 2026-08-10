@@ -34,19 +34,8 @@ class BatesCalibrator(BaseModelCalibrator):
     Parameters
     ----------
     heston_df : pd.DataFrame or None
-        Previously calibrated Heston results for the same DTE window.
-        Must have columns: date, v0, kappa, theta, sigma, rho.
     merton_df : pd.DataFrame or None
-        Previously calibrated Merton results for the same DTE window.
-        Must have columns: date, sigma, lambda_j, mu_j, delta_j.
 
-    When DE is triggered, the initial population is seeded with up to two
-    validated warm-start points:
-      pop[0] -- previous day's Bates parameters, only if not degenerate
-      pop[1] -- combined (Heston SV + Merton jump) seed, only if the Heston
-                marginal has no parameters at bounds AND the Merton marginal
-                is not degenerate
-    Degenerate seeds are skipped; quasi-random sampling fills the remaining population rows.
     """
 
     def __init__(self, heston_df=None, merton_df=None):
@@ -63,7 +52,6 @@ class BatesCalibrator(BaseModelCalibrator):
         self.n_de = BATES_N_DE
         self._current_date = None
 
-        # Index DataFrames by date for O(1) lookup.
         self._heston_by_date = (
             heston_df.set_index("date") if heston_df is not None else None
         )
@@ -71,15 +59,10 @@ class BatesCalibrator(BaseModelCalibrator):
             merton_df.set_index("date") if merton_df is not None else None
         )
 
-    # ------------------------------------------------------------------
-    # BaseModelCalibrator interface
-    # ------------------------------------------------------------------
-
     def model_name(self):
         return "Bates"
 
     def param_dict(self, params):
-        # Order matches BATES_BOUNDS: (v0, kappa, theta, sigma, rho, lambda_j, mu_j, delta_j)
         return {
             "v0": params[0],
             "kappa": params[1],
@@ -158,17 +141,6 @@ class BatesCalibrator(BaseModelCalibrator):
         )
         return ivs_flat.reshape(P, total_size)
 
-    # ------------------------------------------------------------------
-    # Date tracking (called by _calibrate_segment before each day)
-    # ------------------------------------------------------------------
-
-    def set_date(self, date):
-        self._current_date = date
-
-    # ------------------------------------------------------------------
-    # Warm-start seed builders
-    # ------------------------------------------------------------------
-
     def _clip(self, params):
         lbs = np.array([b[0] for b in self.bounds])
         ubs = np.array([b[1] for b in self.bounds])
@@ -198,14 +170,14 @@ class BatesCalibrator(BaseModelCalibrator):
             "sigma": float(h["sigma"]),
             "kappa": float(h["kappa"]),
             "theta": float(h["theta"]),
-            "rho":   float(h["rho"]),
-            "v0":    float(h["v0"]),
+            "rho": float(h["rho"]),
+            "v0": float(h["v0"]),
         }
         m_params = {
-            "sigma":    float(m["sigma"]),
+            "sigma": float(m["sigma"]),
             "lambda_j": float(m["lambda_j"]),
-            "mu_j":     float(m["mu_j"]),
-            "delta_j":  float(m["delta_j"]),
+            "mu_j": float(m["mu_j"]),
+            "delta_j": float(m["delta_j"]),
         }
 
         if heston_is_at_bounds(h_params, HESTON_BOUNDS):
@@ -229,10 +201,6 @@ class BatesCalibrator(BaseModelCalibrator):
             )
         )
 
-    # ------------------------------------------------------------------
-    # Degeneracy-aware calibrate_day
-    # ------------------------------------------------------------------
-
     def calibrate_day(self, args, x0, force_de=False, force_de_reason=None):
         self._degeneracy_de = False
         if x0 is not None and not force_de:
@@ -244,19 +212,13 @@ class BatesCalibrator(BaseModelCalibrator):
             args, x0, force_de=force_de, force_de_reason=force_de_reason
         )
 
-    # ------------------------------------------------------------------
-    # DE override: validated seeds + n_sum swap
-    # ------------------------------------------------------------------
-
     def _de_batch(self, args, x0=None):
         valid_seeds = []
 
-        # Seed 1: previous day Bates params, only if not degenerate.
         if x0 is not None:
             if not bates_is_degenerate(self.param_dict(x0), self.bounds):
                 valid_seeds.append(x0)
 
-        # Seed 2: combined (Heston SV + Merton jump), only if both pass validation.
         if self._current_date is not None:
             combined = self._combined_seed_validated(self._current_date)
             if combined is not None:

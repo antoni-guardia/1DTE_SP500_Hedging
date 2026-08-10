@@ -26,3 +26,7 @@ venv/
 # IDEs
 .vscode/
 .idea/
+
+tests/
+pytests.ini
+test

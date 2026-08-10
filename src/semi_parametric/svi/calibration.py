@@ -3,16 +3,16 @@ import time
 from datetime import timedelta
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
+import pandas as pd
 from scipy.optimize import minimize
-from scipy.stats import qmc
 from src.semi_parametric.svi.svi import _svi_w, _durrleman_stats
 from src.utils.calibration_utils import spread_weights
+from src.utils.market_data import load_surfaces
+from scipy.stats import qmc
 from src.global_variables import (
     SVI_SIGMA_MIN,
     SVI_SIGMA_MAX,
     N_SEED,
-    SVI_RESTARTS_INIT,
-    SVI_RESTARTS_EXTRA,
     SVI_AGREE_TOL,
     SVI_MAX_ITER,
     SVI_N_JOBS,
@@ -49,9 +49,9 @@ def _inner_solve(m, sigma, k, w, weights):
 
     Minimises  Σ_i weights_i · (X_i @ β − w_i)²  subject to:
         epsilon ≤ a_tilde ≤ max(w) - ε
-        epsilon ≤ c ≤ 4sigma - epsilon
+        epsilon ≤ c ≤ 2sigma - epsilon          # Lee cap: b_T(1+|ρ|) ≤ 2 → c+|d| ≤ 2σ
         c ≥  d   ;   c ≥ -d
-       (4 * sigma - c) ≥  d  ;  (4 * sigma - c) ≥ -d
+       (2 * sigma - c) ≥  d  ;  (2 * sigma - c) ≥ -d
 
     weights must be non-negative and sum to 1 (normalised within the slice).
 
@@ -71,7 +71,7 @@ def _inner_solve(m, sigma, k, w, weights):
 
     a_tilde, d, c = beta_unc
     w_max = float(np.max(w))
-    c_max = 4.0 * sigma
+    c_max = 2.0 * sigma
 
     feasible = (
         SVI_EPS_BOUND <= a_tilde <= w_max - SVI_EPS_BOUND
@@ -102,17 +102,17 @@ def _inner_solve(m, sigma, k, w, weights):
             "fun": lambda b: w_max - b[0] - SVI_EPS_BOUND,
         },  # ã ≤ w_max - ε
         {"type": "ineq", "fun": lambda b: b[2] - SVI_EPS_BOUND},  # c  ≥ ε
-        {"type": "ineq", "fun": lambda b: c_max - b[2] - SVI_EPS_BOUND},  # c  ≤ 4σ - ε
+        {"type": "ineq", "fun": lambda b: c_max - b[2] - SVI_EPS_BOUND},  # c  ≤ 2σ - ε
         {"type": "ineq", "fun": lambda b: b[2] - b[1] - SVI_EPS_BOUND},  # c ≥  d
         {"type": "ineq", "fun": lambda b: b[2] + b[1] - SVI_EPS_BOUND},  # c ≥ -d
         {
             "type": "ineq",
             "fun": lambda b: (c_max - b[2]) - b[1] - SVI_EPS_BOUND,
-        },  # 4σ-c ≥  d
+        },  # 2σ-c ≥  d
         {
             "type": "ineq",
             "fun": lambda b: (c_max - b[2]) + b[1] - SVI_EPS_BOUND,
-        },  # 4σ-c ≥ -d
+        },  # 2σ-c ≥ -d
     ]
     beta0 = np.clip(
         beta_unc,
@@ -138,15 +138,51 @@ def _outer_objective(params, k, w, weights):
     return sse if np.isfinite(sse) else 1e20
 
 
-def _seed_grid(k, n_init, rng):
 
-    m_low, m_high = float(k.min()), float(k.max())  # data range, not 2x
+def _seed_grid(k, n_init, rng):
+    m_low, m_high = float(k.min()), float(k.max())
     s_low, s_high = SVI_SIGMA_MIN, SVI_SIGMA_MAX
     n_lhs = max(n_init - 1, 1)
     lhs = qmc.LatinHypercube(d=2, seed=rng).random(n=n_lhs)
     seeds = qmc.scale(lhs, [m_low, s_low], [m_high, s_high])
     seeds = np.vstack([[0.5 * (m_low + m_high), 0.5 * (s_low + s_high)], seeds])
     return seeds, (m_low, m_high, s_low, s_high)
+
+
+def _polish_slice(a0, b0, rho0, m0, sigma0, k, iv_mkt, T_v, weights):
+    """
+    5-parameter L-BFGS-B polish of the Zeliade seed in spread-weighted IV space.
+
+    Minimises  Σ weights_i · (σ_SVI(k_i) - σ_mkt_i)²  with loose box bounds
+    only — no no-arbitrage constraints are imposed. Durrleman violations are
+    measured diagnostically after the fact, not prevented here.
+    Returns polished (a, b, rho, m, sigma) or the input if polish fails/worsens.
+    """
+    x0 = np.array([a0, b0, rho0, m0, sigma0])
+
+    def obj(x):
+        a, b, rho, m, sigma = x
+        w_pred = _svi_w(k, a * T_v, b * T_v, rho, m, sigma)
+        w_pred = np.maximum(w_pred, 1e-16)
+        iv_pred = np.sqrt(w_pred / T_v)
+        return float(np.dot(weights, (iv_pred - iv_mkt) ** 2))
+
+    bounds = [
+        (None, None),
+        (0.0, 4.0 / T_v),
+        (-1.0 + SVI_EPS_BOUND, 1.0 - SVI_EPS_BOUND),
+        (None, None),
+        (SVI_SIGMA_MIN, SVI_SIGMA_MAX),
+    ]
+
+    f0 = obj(x0)
+    res = minimize(
+        obj, x0, method="L-BFGS-B", bounds=bounds,
+        options={"ftol": 1e-14, "gtol": 1e-10, "maxiter": 75},
+    )
+    if res.success and np.isfinite(res.fun) and res.fun < f0:
+        return tuple(res.x)
+    return (a0, b0, rho0, m0, sigma0)
 
 
 def _calibrate_slice(k, iv, T_v, iv_spread, seed, n_init, n_extra, agree_tol):
@@ -203,14 +239,18 @@ def _calibrate_slice(k, iv, T_v, iv_spread, seed, n_init, n_extra, agree_tol):
         b_param, rho = 0.0, 0.0
     a_param = a_tilde / T_v
 
-    # Weighted RMSE in total-variance space
-    rmse_w = float(np.sqrt(sse))  # sse = Σ w_i*(r_i)^2, weights sum to 1
+    # Zeliade w-space RMSE (pre-polish, kept for diagnostics)
+    rmse_w = float(np.sqrt(sse))
+
+    # Polish: 5-parameter L-BFGS-B refinement in spread-weighted IV space
+    a_param, b_param, rho, m_opt, sigma_opt = _polish_slice(
+        a_param, b_param, rho, m_opt, sigma_opt, k, iv, T_v, weights
+    )
 
     a_T = a_param * T_v
     b_T = b_param * T_v
 
     iv_pred = np.sqrt(np.maximum(_svi_w(k, a_T, b_T, rho, m_opt, sigma_opt), 0.0) / T_v)
-    # Weighted IV RMSE
     iv_rmse = float(np.sqrt(np.dot(weights, (iv_pred - iv) ** 2)))
 
     min_g, arb_width_k, has_arb = _durrleman_stats(a_T, b_T, rho, m_opt, sigma_opt, k)
@@ -224,7 +264,7 @@ def _calibrate_slice(k, iv, T_v, iv_spread, seed, n_init, n_extra, agree_tol):
         "rmse_w": rmse_w,
         "iv_rmse": iv_rmse,
         "success": True,
-        "fun": float(sse),
+        "fun": iv_rmse ** 2,
         "min_g": min_g,
         "arb_width_k": arb_width_k,
         "has_arb": has_arb,
@@ -246,13 +286,7 @@ def _calibrate_day(day_args):
     return date, results
 
 
-def calibrate(
-    surface_dict,
-    n_restarts_init=SVI_RESTARTS_INIT,
-    n_restarts_extra=SVI_RESTARTS_EXTRA,
-    agree_tol=SVI_AGREE_TOL,
-    seed=N_SEED,
-):
+def calibrate(surface_dict, agree_tol=SVI_AGREE_TOL, seed=N_SEED):
     n_workers = _n_workers()
     ss = np.random.SeedSequence(seed)
     dates = list(surface_dict.keys())
@@ -271,7 +305,7 @@ def calibrate(
             n_obs = int(mask.sum())
             slice_seed = int(slice_ss.generate_state(1)[0])
             slice_data.append((T_v, k, iv, iv_spread, n_obs, slice_seed))
-        tasks.append((date, slice_data, surface.vix, surface.vix_cat, n_restarts_init, n_restarts_extra, agree_tol))
+        tasks.append((date, slice_data, surface.vix, surface.vix_cat, 1, 1, agree_tol))
 
     n_days = len(tasks)
     t_start = time.perf_counter()
@@ -326,9 +360,6 @@ def calibrate(
 
 
 if __name__ == "__main__":
-    import pandas as pd
-    from src.utils.market_data import load_surfaces
-
     surface_dict = load_surfaces()
     res = calibrate(surface_dict)
     df = pd.DataFrame(res)

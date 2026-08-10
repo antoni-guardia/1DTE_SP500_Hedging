@@ -1,0 +1,9 @@
+numpy==2.4.4
+scipy==1.17.1
+pandas==3.0.2
+pyarrow==24.0.0
+numba==0.65.1
+matplotlib==3.10.9
+exchange_calendars==4.13.2
+lets_be_rational==1.0.9
+pytest==9.0.3

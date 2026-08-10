@@ -5,7 +5,7 @@ def summary_stats():
     df = pd.read_parquet("data/cleaned/calibration_surface.parquet")
 
     summary = (
-        df.groupby(["dte_bucket", "moneyness_cat"], observed=True)
+        df.groupby(["dte_bucket", "m_bucket"], observed=True)
         .agg(
             count=("mid_price", "size"),
             avg_mid=("mid_price", "mean"),

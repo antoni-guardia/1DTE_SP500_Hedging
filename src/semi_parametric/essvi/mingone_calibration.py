@@ -135,36 +135,6 @@ class MingoneESSVI:
 
         return theta, rho, np.array(psi)
 
-    def psi_bounds(self, rho, theta_1, a, c):
-        """Return C_psi, A_psi, psi arrays for diagnostic use after calibration."""
-        p = np.array(
-            [
-                max((1 + rho[i - 1]) / (1 + rho[i]), (1 - rho[i - 1]) / (1 - rho[i]))
-                for i in range(1, self.N)
-            ]
-        )
-        theta = [theta_1]
-        for ai, pi in zip(a, p):
-            theta.append(ai + theta[-1] * pi)
-        theta = np.array(theta)
-        f = np.minimum(4 / (1 + np.abs(rho)), 2 * np.sqrt(theta / (1 + np.abs(rho))))
-
-        C_psi = [min([f[0]] + [f[j] / np.prod(p[:j]) for j in range(1, self.N)])]
-        A_psi = [0.0]
-        psi = [c[0] * (C_psi[-1] - A_psi[-1]) + A_psi[-1]]
-        for i in range(1, self.N):
-            backward_ceil = psi[-1] * theta[i] / theta[i - 1]
-            C_psi.append(
-                min(
-                    [backward_ceil, f[i]]
-                    + [f[j] / np.prod(p[i:j]) for j in range(i + 1, self.N)]
-                )
-            )
-            A_psi.append(psi[-1] * p[i - 1])
-            psi.append(c[i] * (C_psi[-1] - A_psi[-1]) + A_psi[-1])
-
-        return np.array(C_psi), np.array(A_psi), np.array(psi)
-
     # ------------------------------------------------------------------
     # Objective
     # ------------------------------------------------------------------

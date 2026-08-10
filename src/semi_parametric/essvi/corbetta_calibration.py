@@ -136,74 +136,6 @@ class CorbettaESSVI:
         )
 
     # ------------------------------------------------------------------
-    # Arbitrage constraints
-    # ------------------------------------------------------------------
-
-    def butterfly_constraint(self, k_star, theta_star, rho, psi):
-        psi_plus = -(2 * rho * k_star) / (1 + abs(rho)) + np.sqrt(
-            (4 * rho**2 * k_star**2) / (1 + abs(rho)) ** 2
-            + (4 * theta_star) / (1 + abs(rho))
-        )
-        return 0 < psi and psi < min(psi_plus, 4 / (1 + abs(rho)))
-
-    def calendar_constraint_next(
-        self,
-        theta_star,
-        theta_previous,
-        psi,
-        psi_previous,
-        rho,
-        rho_previous,
-        k_star,
-    ):
-        psi_minus = max(
-            (psi_previous - psi_previous * rho_previous) / (1 - rho),
-            (psi_previous + psi_previous * rho_previous) / (1 + rho),
-        )
-        calendar_AF = psi >= psi_minus
-
-        if rho * k_star != 0.0:
-            psi_hat = (theta_star - theta_previous) / (rho * k_star)
-            if rho * k_star > 0:
-                calendar_AF = calendar_AF and (psi < psi_hat)
-            else:
-                calendar_AF = calendar_AF and (psi > psi_hat)
-        else:
-            calendar_AF = calendar_AF and (theta_star > theta_previous)
-
-        return calendar_AF
-
-    def calendar_constraint_prev(
-        self,
-        theta_star,
-        theta_next,
-        psi,
-        psi_next,
-        rho,
-        rho_next,
-        k_star,
-    ):
-        if psi <= 0:
-            return False
-
-        psi_plus = min(
-            psi_next * (1 - rho_next) / (1 - rho),
-            psi_next * (1 + rho_next) / (1 + rho),
-        )
-        calendar_AF = psi <= psi_plus
-
-        if rho * k_star != 0.0:
-            psi_hat = (theta_star - theta_next) / (rho * k_star)
-            if rho * k_star > 0:
-                calendar_AF = calendar_AF and (psi > psi_hat)
-            else:
-                calendar_AF = calendar_AF and (psi < psi_hat)
-        else:
-            calendar_AF = calendar_AF and (theta_star < theta_next)
-
-        return calendar_AF
-
-    # ------------------------------------------------------------------
     # Calibration helpers
     # ------------------------------------------------------------------
 
@@ -437,14 +369,62 @@ class CorbettaESSVI:
         return rho_opt, psi_opt, rmse
 
     def _interpolate_infeasible(self, theta_atm, rho, psi):
-        """Linear interpolation in T for slices that had no feasible (rho, psi) interval."""
+        """
+        Arbitrage-free interpolation/extrapolation for infeasible slices
+        (Corbetta 2019, Section 5).
+
+        Interior slices: linear in θ, linear in ψ, linear in ρψ product.
+            θ_λ   = (1-λ)θᵢ  + λθᵢ₊₁
+            ψ_λ   = (1-λ)ψᵢ  + λψᵢ₊₁
+            ρ_λψ_λ = (1-λ)ρᵢψᵢ + λρᵢ₊₁ψᵢ₊₁  →  ρ_λ = ρ_λψ_λ / ψ_λ
+
+        Short-end (T < T_first_valid): proportional scaling so θ,ψ → 0 as T → 0.
+            θ_t = (t/T₁)θ₁,  ψ_t = (t/T₁)ψ₁,  ρ_t = ρ₁
+
+        Long-end (T > T_last_valid): flat extrapolation.
+            θ_t = θ_N,  ψ_t = ψ_N,  ρ_t = ρ_N
+        """
         T_arr = np.array(self.T)
         valid = np.isfinite(rho)
         if not valid.any():
             raise ValueError("No slice was feasibly calibrated — cannot interpolate.")
-        if (~valid).any():
-            for arr in (theta_atm, rho, psi):
-                arr[~valid] = np.interp(T_arr[~valid], T_arr[valid], arr[valid])
+        if not (~valid).any():
+            return theta_atm, rho, psi
+
+        valid_idx = np.where(valid)[0]
+        T_valid   = T_arr[valid_idx]
+
+        for j in np.where(~valid)[0]:
+            T_j = T_arr[j]
+
+            if T_j <= T_valid[0]:
+                # Short-end: proportional scaling (θ,ψ → 0 as T → 0; ρ constant)
+                i0            = valid_idx[0]
+                lam           = T_j / T_valid[0]
+                theta_atm[j]  = lam * theta_atm[i0]
+                psi[j]        = lam * psi[i0]
+                rho[j]        = rho[i0]
+
+            elif T_j >= T_valid[-1]:
+                # Long-end: flat extrapolation
+                iN            = valid_idx[-1]
+                theta_atm[j]  = theta_atm[iN]
+                psi[j]        = psi[iN]
+                rho[j]        = rho[iN]
+
+            else:
+                # Interior: find bracketing calibrated slices
+                lo = int(np.searchsorted(T_valid, T_j, side="right")) - 1
+                lo = max(0, min(lo, len(valid_idx) - 2))
+                i0, i1 = valid_idx[lo], valid_idx[lo + 1]
+
+                lam          = (T_j - T_arr[i0]) / (T_arr[i1] - T_arr[i0])
+                theta_atm[j] = (1 - lam) * theta_atm[i0] + lam * theta_atm[i1]
+                psi_j        = (1 - lam) * psi[i0]        + lam * psi[i1]
+                rho_psi_j    = (1 - lam) * rho[i0] * psi[i0] + lam * rho[i1] * psi[i1]
+                psi[j]       = psi_j
+                rho[j]       = rho_psi_j / psi_j if psi_j > 1e-12 else 0.0
+
         return theta_atm, rho, psi
 
     def calibrate(self, precision=CORBETTA_PRECISION):

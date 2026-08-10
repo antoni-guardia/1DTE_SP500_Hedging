@@ -2,7 +2,7 @@ import numpy as np
 import numba as _nb
 
 
-@_nb.njit(cache=True)
+@_nb.njit(cache=True, fastmath=True)
 def _svj_cos_prices_nb(
     F_arr,
     K_arr,
@@ -24,11 +24,6 @@ def _svj_cos_prices_nb(
     """
     Fused Bates (SVJ) COS pricer for one maturity group.
 
-    Identical loop structure to Heston's _cos_prices_nb; the only difference
-    is that the CF at each frequency k is phi = jd * sv where jd is the Merton
-    jump CF and sv is the Little-Heston-Trap SV CF, both evaluated without the
-    A = i·u·ln(F/K) term (which is strike-specific and handled via the payoff
-    coefficients instead).
 
     Parameters
     ----------
@@ -49,7 +44,7 @@ def _svj_cos_prices_nb(
 
     Returns
     -------
-    prices : 1-D array, same length as F_arr.
+    prices : 1-D array.
     """
     width = b_base - a_base
     inv_pi_w = np.pi / width
@@ -60,7 +55,6 @@ def _svj_cos_prices_nb(
     delta2 = delta_j * delta_j
     mu_bar = np.exp(mu_j + 0.5 * delta2) - 1.0
 
-    # Per-strike: log-moneyness shift, shifted truncation left bound, payoff end-point.
     x0 = np.empty(n)
     a_arr = np.empty(n)
     exp_end = np.empty(n)
@@ -72,28 +66,36 @@ def _svj_cos_prices_nb(
         else:
             exp_end[j] = np.exp(a_arr[j])
 
-    # k=0: phi(0)=1, U_0 = K·(exp(b_j)−1−b_j) call / K·(exp(a_j)−1−a_j) put.
     for j in range(n):
         if is_call:
             b_j = b_base + x0[j]
             prices[j] += 0.5 * K_arr[j] * (exp_end[j] - 1.0 - b_j)
         else:
             prices[j] += 0.5 * K_arr[j] * (exp_end[j] - 1.0 - a_arr[j])
+    cos_phi = np.empty(n)
+    sin_phi = np.empty(n)
+    cos_prev = np.ones(n)
+    sin_prev = np.zeros(n)
+    cos_curr = np.empty(n)
+    sin_curr = np.empty(n)
+    for j in range(n):
+        phi_j = inv_pi_w * a_arr[j]
+        cos_phi[j] = np.cos(phi_j)
+        sin_phi[j] = np.sin(phi_j)
+        cos_curr[j] = cos_phi[j]
+        sin_curr[j] = sin_phi[j]
 
     for k in range(1, N + 1):
         omega_k = k * inv_pi_w
         iu = 1j * omega_k
 
-        # ---- Merton JD CF (no A term) ------------------------------------
-        # jd = exp(lambda_j·T·(exp(i·u·mu_j − ½·delta_j²·u²) − 1) − i·u·lambda_j·mu_bar·T)
         jd = np.exp(
-            lambda_j * T_g * (
-                np.exp(iu * mu_j - 0.5 * delta2 * omega_k * omega_k) - 1.0
-            )
+            lambda_j
+            * T_g
+            * (np.exp(iu * mu_j - 0.5 * delta2 * omega_k * omega_k) - 1.0)
             - iu * lambda_j * mu_bar * T_g
         )
 
-        # ---- Heston SV CF (Little Heston Trap, no A term) ----------------
         b_cf = kappa - rho * sigma * iu
         d = np.sqrt(b_cf * b_cf + sig2 * (omega_k * omega_k + iu))
         bmd = b_cf - d
@@ -105,19 +107,17 @@ def _svj_cos_prices_nb(
         C = (bmd / sig2) * ((1.0 - edt) / (1.0 - gedt)) * v0
         sv = np.exp(B + C)
 
-        phi = jd * sv
-
+        cf = jd * sv
         ang = omega_k * a_base
-        f_k = phi.real * np.cos(ang) + phi.imag * np.sin(ang)
+        f_k = cf.real * np.cos(ang) + cf.imag * np.sin(ang)
 
         omega2_inv = 1.0 / (1.0 + omega_k * omega_k)
         sgn_k = 1.0 if (k % 2 == 0) else -1.0
         inv_omega = 1.0 / omega_k
 
         for j in range(n):
-            wa = omega_k * a_arr[j]
-            cos_wa = np.cos(wa)
-            sin_wa = np.sin(wa)
+            cos_wa = cos_curr[j]
+            sin_wa = sin_curr[j]
             if is_call:
                 chi_k = omega2_inv * (sgn_k * exp_end[j] - cos_wa + omega_k * sin_wa)
                 psi_k = sin_wa * inv_omega
@@ -126,6 +126,14 @@ def _svj_cos_prices_nb(
                 chi_k = omega2_inv * (cos_wa - exp_end[j] - omega_k * sin_wa)
                 psi_k = -sin_wa * inv_omega
                 prices[j] += f_k * K_arr[j] * (psi_k - chi_k)
+
+        for j in range(n):
+            cos_next = 2.0 * cos_phi[j] * cos_curr[j] - cos_prev[j]
+            sin_next = 2.0 * cos_phi[j] * sin_curr[j] - sin_prev[j]
+            cos_prev[j] = cos_curr[j]
+            sin_prev[j] = sin_curr[j]
+            cos_curr[j] = cos_next
+            sin_curr[j] = sin_next
 
     for j in range(n):
         prices[j] *= discount

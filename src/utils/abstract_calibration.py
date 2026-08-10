@@ -31,6 +31,10 @@ class BaseModelCalibrator(ABC):
         self.de_tol = de_tol if de_tol is not None else tol
         self.poor_fit_threshold = poor_fit_threshold
         self.seed = seed
+        self._current_date = None
+
+    def set_date(self, date):
+        self._current_date = date
 
     # ------------------------------------------------------------------
     # Abstract interface
@@ -289,10 +293,24 @@ class BaseModelCalibrator(ABC):
             elif force_de:
                 de_reason = force_de_reason or "vix_regime"
             else:
-                de_reason = "rolling_rmse"
+                de_reason = "poor_fit"
             de_x, de_rmse = self._de_batch(args, x0=x0)
             if x0 is None or de_rmse < rmse:
                 x0, rmse = de_x, de_rmse
+
+            # L-BFGS-B polish at full N (n_sum already restored by _de_batch)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                res = minimize(
+                    self.objective,
+                    x0,
+                    args=args,
+                    method="L-BFGS-B",
+                    bounds=self.bounds,
+                    options={"maxiter": self.max_iter, "ftol": self.tol},
+                )
+            if res.fun < rmse:
+                x0, rmse = res.x, float(res.fun)
 
         de_info = {
             "de_triggered": de_triggered,

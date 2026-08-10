@@ -1,9 +1,5 @@
-# %%
 import pandas as pd
 import numpy as np
-
-
-# %%
 
 
 def _log_day_drops(dates_before, dates_after, dte1_before, dte1_after):
@@ -37,7 +33,9 @@ def load_data(path="data/merged/spx_options.parquet"):
 
 def apply_basic_filters(op):
     def _snap(op):
-        return set(op["date"].unique()), set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique())
+        return set(op["date"].unique()), set(
+            op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique()
+        )
 
     n_before = len(op)
     d0, d1_0 = _snap(op)
@@ -98,7 +96,10 @@ def filter_otm(op):
         f"  After OTM filter:            {len(op):>10,}  (dropped {n_before - len(op):,})"
     )
     _log_day_drops(
-        d0, set(op["date"].unique()), d1_0, set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique())
+        d0,
+        set(op["date"].unique()),
+        d1_0,
+        set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique()),
     )
     return op
 
@@ -115,7 +116,10 @@ def filter_intrinsic(op):
         f"  After intrinsic bounds:      {len(op):>10,}  (dropped {n_before - len(op):,})"
     )
     _log_day_drops(
-        d0, set(op["date"].unique()), d1_0, set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique())
+        d0,
+        set(op["date"].unique()),
+        d1_0,
+        set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique()),
     )
     return op
 
@@ -128,21 +132,102 @@ def compute_features(op):
     # Total implied variance w = iv_mid^2 * T_v  (SSVI notation)
     op["w"] = op["iv_mid"] ** 2 * op["T_v"]
 
-    # Moneyness buckets (K/F breakpoints matching BCC97 S/K convention)
-    op["moneyness_cat"] = pd.cut(
-        op["KF"],
-        bins=[0, 0.95, 0.98, 1.02, 1.05, np.inf],
-        labels=["deep_otm_put", "otm_put", "atm", "otm_call", "deep_otm_call"],
-        right=True,
-    )
+    # Business-day DTE: T_v * 252 is an exact integer (NYSE sessions to expiry)
+    op["bday_dte"] = (op["T_v"] * 252).round().astype(int)
 
     op["dte_bucket"] = pd.cut(
-        op["dte"],
+        op["bday_dte"],
         bins=[0, 1, 7, 30, 90, np.inf],
         labels=["1", "2-7", "8-30", "31-90", "91+"],
         right=True,
     )
 
+    return op
+
+
+def _compute_sigma_atm(op: pd.DataFrame) -> pd.DataFrame:
+    """
+    Per (date, exdate) slice, linearly interpolate iv_mid to k=0 using the
+    nearest OTM call (call with smallest k > 0) and nearest OTM put (put with
+    largest k < 0).  Falls back to a single side when the other is absent.
+    """
+    calls_near = (
+        op.loc[
+            (op["option_type"] == "call") & (op["k"] > 0),
+            ["date", "exdate", "k", "iv_mid"],
+        ]
+        .sort_values("k")
+        .groupby(["date", "exdate"], as_index=True)
+        .first()
+        .rename(columns={"k": "k_c", "iv_mid": "iv_c"})
+    )
+
+    puts_near = (
+        op.loc[
+            (op["option_type"] == "put") & (op["k"] < 0),
+            ["date", "exdate", "k", "iv_mid"],
+        ]
+        .sort_values("k", ascending=False)
+        .groupby(["date", "exdate"], as_index=True)
+        .first()
+        .rename(columns={"k": "k_p", "iv_mid": "iv_p"})
+    )
+
+    atm = calls_near.join(puts_near, how="outer")
+    atm["sigma_atm"] = np.nan
+
+    both = atm["k_c"].notna() & atm["k_p"].notna()
+    atm.loc[both, "sigma_atm"] = atm.loc[both, "iv_p"] + (
+        (atm.loc[both, "iv_c"] - atm.loc[both, "iv_p"])
+        * (-atm.loc[both, "k_p"])
+        / (atm.loc[both, "k_c"] - atm.loc[both, "k_p"])
+    )
+
+    only_call = atm["k_c"].notna() & atm["k_p"].isna()
+    atm.loc[only_call, "sigma_atm"] = atm.loc[only_call, "iv_c"]
+    only_put = atm["k_c"].isna() & atm["k_p"].notna()
+    atm.loc[only_put, "sigma_atm"] = atm.loc[only_put, "iv_p"]
+
+    return op.merge(atm[["sigma_atm"]].reset_index(), on=["date", "exdate"], how="left")
+
+
+def compute_m_moneyness(op: pd.DataFrame) -> pd.DataFrame:
+    """
+    Add sigma_atm, m, and m_bucket.
+
+        m = ln(K/F) / (sigma_atm * sqrt(T_v))
+
+    Buckets: <-3 | (-3,-1] | (-1,1] | (1,3] | >3
+    """
+    op = _compute_sigma_atm(op)
+    denom = op["sigma_atm"] * np.sqrt(op["T_v"])
+    op["m"] = np.where(denom > 0, op["k"] / denom, np.nan)
+    op["m_bucket"] = pd.cut(
+        op["m"],
+        bins=[-np.inf, -3, -1, 1, 3, np.inf],
+        labels=["<-3", "(-3,-1]", "(-1,1]", "(1,3]", ">3"],
+        right=True,
+    )
+    return op
+
+
+_M_FLOOR = -5.0
+
+
+def filter_m_floor(op):
+    n_before = len(op)
+    d0 = set(op["date"].unique())
+    d1_0 = set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique())
+    op = op[op["m"] > _M_FLOOR].copy()
+    print(
+        f"  After m > {_M_FLOOR}:           {len(op):>10,}  (dropped {n_before - len(op):,})"
+    )
+    _log_day_drops(
+        d0,
+        set(op["date"].unique()),
+        d1_0,
+        set(op.loc[op["T_v"] <= 1 / 252 + 1e-9, "date"].unique()),
+    )
     return op
 
 
@@ -161,19 +246,19 @@ def print_diagnostics(op, calibration, hedge, n_raw):
         f"  After all filters:           {len(op):>10,}  ({len(op)/n_raw:.1%} retained)"
     )
     print(f"  Calibration surface:         {len(calibration):>10,}")
-    print(f"  Hedge universe (1DTE):       {len(hedge):>10,}")
+    print(f"  Hedge universe (1 bday):     {len(hedge):>10,}")
     print(f"\n  Date range: {op['date'].min().date()} to {op['date'].max().date()}")
     print(f"  Trading days: {op['date'].nunique()}")
 
-    print(f"\n  DTE distribution in calibration surface:")
-    dte_counts = calibration.groupby("dte").size()
-    for d in [1, 2, 3, 5, 7, 14, 30, 60, 90, 180, 365]:
-        if d in dte_counts.index:
-            print(f"    DTE = {d:>4d}: {dte_counts[d]:>8,} contracts")
-    print(f"    ({len(dte_counts)} unique DTE values total)")
+    print(f"\n  Business-day DTE distribution in calibration surface:")
+    bdte_counts = calibration.groupby("bday_dte").size()
+    for d in [1, 2, 3, 5, 7, 14, 21, 30, 63, 90, 126, 252]:
+        if d in bdte_counts.index:
+            print(f"    bday DTE = {d:>4d}: {bdte_counts[d]:>8,} contracts")
+    print(f"    ({len(bdte_counts)} unique business-day DTE values total)")
 
     if not hedge.empty:
-        print(f"\n  Hedge universe (1DTE):")
+        print(f"\n  Hedge universe (1 business-day):")
         print(f"    Trading days: {hedge['date'].nunique()}")
         print(
             f"    Avg contracts/day: {len(hedge) / max(hedge['date'].nunique(), 1):.0f}"
@@ -183,9 +268,9 @@ def print_diagnostics(op, calibration, hedge, n_raw):
         print(
             f"    iv_mid range: [{hedge['iv_mid'].min():.4f}, {hedge['iv_mid'].max():.4f}]"
         )
-        print(f"\n    Moneyness distribution:")
-        for cat, count in hedge["moneyness_cat"].value_counts().sort_index().items():
-            print(f"      {cat:>15s}: {count:>6,}  ({count/len(hedge):.1%})")
+        print(f"\n    m_bucket distribution:")
+        for cat, count in hedge["m_bucket"].value_counts().sort_index().items():
+            print(f"      {str(cat):>10s}: {count:>6,}  ({count/len(hedge):.1%})")
 
     iv_by_date = op.groupby("date")["iv_mid"].median()
     print(f"\n  Median iv_mid by date ({len(iv_by_date):,} dates):")
@@ -200,7 +285,9 @@ def print_diagnostics(op, calibration, hedge, n_raw):
 def execute_cleaning():
     op, n_raw = load_data("data/merged/spx_options.parquet")
     op = apply_basic_filters(op)
-    op = compute_features(op)   # adds k, KF, w, moneyness_cat, dte_bucket
+    op = compute_features(op)  # adds k, KF, w, dte_bucket
+    op = compute_m_moneyness(op)  # adds sigma_atm, m, m_bucket
+    op = filter_m_floor(op)
     op = filter_otm(op)
     op = filter_intrinsic(op)
 
@@ -211,6 +298,7 @@ def execute_cleaning():
         "date",
         "exdate",
         "dte",
+        "bday_dte",
         "dte_bucket",
         "option_type",
         "K",
@@ -226,11 +314,13 @@ def execute_cleaning():
         "k",
         "KF",
         "w",
+        "sigma_atm",
+        "m",
+        "m_bucket",
         "mid_price",
         "best_bid",
         "best_offer",
         "rel_spread",
-        "moneyness_cat",
         "volume",
         "open_interest",
         "vix",

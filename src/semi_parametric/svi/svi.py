@@ -22,20 +22,6 @@ def _svi_iv(k, a, b, rho, m, sigma, T):
     return np.sqrt(np.maximum(_svi_w(k, a * T, b * T, rho, m, sigma), 0.0) / T)
 
 
-def _dsvi_iv(k, a, b, rho, m, sigma, T):
-    sqrt_v = _svi_iv(k, a, b, rho, m, sigma, T)
-    dv = b * (rho + (k - m) / np.sqrt((k - m) ** 2 + sigma**2))
-    return 0.5 * np.reciprocal(sqrt_v) * dv
-
-
-def _ddsvi_iv(k, a, b, rho, m, sigma, T):
-    sqrt_v = _svi_iv(k, a, b, rho, m, sigma, T)
-    r = np.sqrt((k - m) ** 2 + sigma**2)
-    dv = b * (rho + (k - m) / r)
-    ddv = b * sigma**2 / r**3
-    return 0.5 * ddv * np.reciprocal(sqrt_v) - 0.25 * dv**2 * np.reciprocal(sqrt_v) ** 3
-
-
 def _durrleman_stats(a_T, b_T, rho, m, sigma, k_data):
     """
     (min_g, arb_width_k, has_arb) over data range [k_min, k_max].

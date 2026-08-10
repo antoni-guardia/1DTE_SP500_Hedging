@@ -13,6 +13,7 @@ import pytest
 from unittest.mock import MagicMock
 from src.semi_parametric.essvi.mingone_calibration import MingoneESSVI, adaptive_upper_bound
 from src.semi_parametric.essvi.model import essvi_sigma
+from src.global_variables import ESSVI_BOUNDS_A_SW
 
 
 # ---------------------------------------------------------------------------
@@ -182,7 +183,6 @@ class TestCalibration:
     def test_output_shapes(self):
         surf  = _make_surface(n_maturities=3)
         model = MignoneESSVI(surf)
-        from src.global_variables import ESSVI_BOUNDS_A_SW
         theta, rho, psi, rmse = model.calibration(a_bound=ESSVI_BOUNDS_A_SW)
         assert theta.shape == (3,)
         assert rho.shape   == (3,)
@@ -201,14 +201,12 @@ class TestCalibration:
             np.full(N, 0.5),
         ])
         rmse_init = model.essvi_iv_rmse(x0)
-        from src.global_variables import ESSVI_BOUNDS_A_SW
         _, _, _, rmse_opt = model.calibration(a_bound=ESSVI_BOUNDS_A_SW)
         assert rmse_opt <= rmse_init + 1e-6
 
     def test_n2_no_error(self):
         surf  = _make_surface(n_maturities=2)
         model = MignoneESSVI(surf)
-        from src.global_variables import ESSVI_BOUNDS_A_SW
         theta, rho, psi, rmse = model.calibration(a_bound=ESSVI_BOUNDS_A_SW)
         assert theta.shape == (2,)
         assert np.isfinite(rmse)

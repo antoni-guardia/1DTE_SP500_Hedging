@@ -56,7 +56,7 @@ def _sv_interval(kappa, theta, sigma, v0, rho, T, L=HESTON_L):
     -------
     (a, b) : tuple of floats, truncation range in x = ln(F_T / F_0).
     """
-    # Forward measure: mu = 0
+
     c1 = sv_cumulant_1(kappa, theta, v0, T)
     c2 = sv_cumulant_2(kappa, theta, sigma, v0, rho, T)
 
@@ -184,12 +184,9 @@ def sv_pricer(F, K, r, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_
     return np.exp(-r * T) * (2 / (b - a)) * (F_array @ U_array)
 
 
-def sv_delta(F, K, r, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):  # noqa: ARG002  r kept for API symmetry; cancels with e^{rT} from ∂F/∂S
+def sv_delta(F, K, r, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):
     """
-    Heston spot delta  ∂C/∂S  via the COS method (BCC97 parameterization).
-
-    With F = S · e^{r T}, differentiating w.r.t. S gives an extra e^{r T}
-    relative to ∂C/∂F, which cancels the discount factor in the COS sum.
+    Heston spot delta
 
     Parameters
     ----------
@@ -209,7 +206,7 @@ def sv_delta(F, K, r, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):  # noqa:
     Returns
     -------
     float
-        Spot delta ∂C/∂S of the call.
+        Spot delta of the call.
     """
     a, b = _sv_interval(kappa, theta, sigma, v0, rho, T, L=HESTON_L)
     x0 = np.log(F / K)
@@ -225,7 +222,7 @@ def sv_delta(F, K, r, T, v0, kappa, theta, sigma, rho, N=HESTON_N_SUM):  # noqa:
         dtype=complex,
     )
 
-    dphi_dS = (phi * (1j * u)) / F  # e^{rT} factor from ∂F/∂S cancels the e^{-rT} discount
+    dphi_dS = (phi * (1j * u)) / F
     exp_term = np.exp(-1j * u * a)
 
     dS_array = np.real(dphi_dS * exp_term)
@@ -238,7 +235,7 @@ def sv_price_and_delta(
     F, K, r, T, v0, kappa, theta, sigma, rho, option_type, N=HESTON_N_SUM, L=HESTON_L
 ):
     """
-    Jointly computes Heston price and spot delta ∂C/∂S via the COS method.
+    Jointly computes Heston price and spot delta via the COS method.
 
     Parameters
     ----------
@@ -263,7 +260,7 @@ def sv_price_and_delta(
     -------
     price : float
     delta : float
-        Spot delta ∂C/∂S.
+        Spot delta.
     """
     a, b = _sv_interval(kappa, theta, sigma, v0, rho, T, L=L)
     x0 = np.log(F / K)
@@ -285,7 +282,7 @@ def sv_price_and_delta(
         dtype=complex,
     )
 
-    dphi_dS = (phi * (1j * u)) / F  # e^{rT} from ∂F/∂S cancels e^{-rT} discount
+    dphi_dS = (phi * (1j * u)) / F
     exp_term = np.exp(-1j * u * a)
     dS_array = np.real(dphi_dS * exp_term)
 
@@ -298,7 +295,7 @@ def sv_price_and_delta(
     return price, delta
 
 
-@_nb.njit(cache=True)
+@_nb.njit(cache=True, fastmath=True)
 def _cos_prices_nb(
     F_arr,
     K_arr,
@@ -316,13 +313,6 @@ def _cos_prices_nb(
 ):
     """
     Fused Heston COS pricer for one maturity group.
-
-    Replaces the numpy (N+1, n_strikes) intermediate matrices with a k-outer
-    j-inner loop, keeping the hot per-strike arrays (n_strikes * 4 floats) in
-    L1/L2 cache throughout.
-
-    F_coef[k] = Re(CF(omega_k) * exp(-i*omega_k*a_base))
-    where CF is evaluated with F=K so the A-term vanishes (log(F/K)=0).
     """
     width = b_base - a_base
     inv_pi_w = np.pi / width
@@ -349,6 +339,19 @@ def _cos_prices_nb(
         else:
             prices[j] += 0.5 * K_arr[j] * (exp_end[j] - 1.0 - a_arr[j])
 
+    cos_phi = np.empty(n)
+    sin_phi = np.empty(n)
+    cos_prev = np.ones(n)
+    sin_prev = np.zeros(n)
+    cos_curr = np.empty(n)
+    sin_curr = np.empty(n)
+    for j in range(n):
+        phi_j = inv_pi_w * a_arr[j]
+        cos_phi[j] = np.cos(phi_j)
+        sin_phi[j] = np.sin(phi_j)
+        cos_curr[j] = cos_phi[j]
+        sin_curr[j] = sin_phi[j]
+
     for k in range(1, N + 1):
         omega_k = k * inv_pi_w
 
@@ -362,19 +365,18 @@ def _cos_prices_nb(
         lt = np.log(1.0 - gedt) - np.log(1.0 - g)
         B = (kappa * theta / sig2) * (bmd * T_g - 2.0 * lt)
         C = (bmd / sig2) * ((1.0 - edt) / (1.0 - gedt)) * v0
-        phi = np.exp(B + C)
+        cf = np.exp(B + C)
 
         ang = omega_k * a_base
-        f_k = phi.real * np.cos(ang) + phi.imag * np.sin(ang)
+        f_k = cf.real * np.cos(ang) + cf.imag * np.sin(ang)
 
         omega2_inv = 1.0 / (1.0 + omega_k * omega_k)
-        sgn_k = 1.0 if (k % 2 == 0) else -1.0  # (-1)^k
+        sgn_k = 1.0 if (k % 2 == 0) else -1.0
         inv_omega = 1.0 / omega_k
 
         for j in range(n):
-            wa = omega_k * a_arr[j]
-            cos_wa = np.cos(wa)
-            sin_wa = np.sin(wa)
+            cos_wa = cos_curr[j]
+            sin_wa = sin_curr[j]
             if is_call:
                 chi_k = omega2_inv * (sgn_k * exp_end[j] - cos_wa + omega_k * sin_wa)
                 psi_k = sin_wa * inv_omega
@@ -383,6 +385,14 @@ def _cos_prices_nb(
                 chi_k = omega2_inv * (cos_wa - exp_end[j] - omega_k * sin_wa)
                 psi_k = -sin_wa * inv_omega
                 prices[j] += f_k * K_arr[j] * (psi_k - chi_k)
+
+        for j in range(n):
+            cos_next = 2.0 * cos_phi[j] * cos_curr[j] - cos_prev[j]
+            sin_next = 2.0 * cos_phi[j] * sin_curr[j] - sin_prev[j]
+            cos_prev[j] = cos_curr[j]
+            sin_prev[j] = sin_curr[j]
+            cos_curr[j] = cos_next
+            sin_curr[j] = sin_next
 
     for j in range(n):
         prices[j] *= discount

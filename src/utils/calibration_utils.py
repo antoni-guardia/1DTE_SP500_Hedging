@@ -5,15 +5,10 @@ def spread_weights(iv_spread_arr):
     """
     Inverse-spread weights normalised to sum to 1.
 
-    Wider bid-ask spread → less reliable quote → lower weight.
-    Rows with NaN or zero spread receive the weight of the widest valid spread
-    (i.e. the minimum positive weight).  Falls back to uniform if no finite
-    positive spread exists.
-
     Parameters
     ----------
     iv_spread_arr : np.ndarray
-        iv_ask − iv_bid values; may contain NaN where bid/ask IV inversion failed.
+        iv_ask - iv_bid values; may contain NaN where bid/ask IV inversion failed.
 
     Returns
     -------
@@ -30,29 +25,9 @@ def spread_weights(iv_spread_arr):
     return w / w.sum()
 
 
-def vega_weights(vega_arr):
-    """
-    Normalises a vega array to sum to 1, for use as calibration weights.
-
-    Falls back to uniform weights if the total vega is zero (e.g. at expiry).
-
-    Parameters
-    ----------
-    vega_arr : np.ndarray
-        Raw vega values across the option surface.
-
-    Returns
-    -------
-    np.ndarray
-        Weights summing to 1, same shape as vega_arr.
-    """
-    total = vega_arr.sum()
-    return vega_arr / total if total > 0 else np.ones_like(vega_arr) / vega_arr.size
-
-
 def iv_rmse(model_ivs, market_ivs, weights):
     """
-    Weighted root-mean-square error between model and market implied volatilities.
+    Weighted RMSE between model and market implied volatilities.
 
     Parameters
     ----------
