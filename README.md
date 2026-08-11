@@ -58,8 +58,8 @@ or any table individually, e.g.:
 ```
 python -m src.results.horse_race
 ```
-`diagnostics.py` is not wired into `main_results` (the N-convergence sweeps
-recalibrate/reprice and are slow) — run it directly:
+`diagnostics.py` does not launch `main_results` (the N-convergence sweeps
+recalibrate/reprice and are slow), run it directly:
 ```
 python -m src.results.diagnostics
 ```
@@ -87,6 +87,5 @@ src/
   run_calibration.py      CLI entry point for calibration
   global_variables.py     shared constants (COS/Poisson truncation N, DE settings, dates)
 data/                     raw -> merged -> cleaned -> surfaces -> calibration -> hedging -> diagnostics
-figures/                  source copies of figures embedded in the thesis
 tests/                    pytest suite, mirrors src/ structure
 ```
